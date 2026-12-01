@@ -7,16 +7,17 @@ export function rowTimes(rows) {
   return t;
 }
 
-// "9:41 pm": clock times in 12-hour form, local time.
-// A date and time as one short line: "Nov 26 2:52 pm" (no "at", as some browsers' toLocaleString adds).
-export function dateTime(d) {
-  return `${new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${clock12(d)}`;
+// "9:41 pm": clock times in 12-hour form, local time. seconds: "9:41:07 pm", for steps that happen
+// within the same minute (a change approved and written seconds apart).
+export function clock12(d, { seconds = false } = {}) {
+  const t = new Date(d), two = (n) => String(n).padStart(2, '0');
+  const h = t.getHours() % 12 || 12;
+  return `${h}:${two(t.getMinutes())}${seconds ? `:${two(t.getSeconds())}` : ''} ${t.getHours() < 12 ? 'am' : 'pm'}`;
 }
 
-export function clock12(d) {
-  const t = new Date(d);
-  const h = t.getHours() % 12 || 12;
-  return `${h}:${String(t.getMinutes()).padStart(2, '0')} ${t.getHours() < 12 ? 'am' : 'pm'}`;
+// A date and time as one short line: "Nov 26 2:52 pm" (no "at", as some browsers' toLocaleString adds).
+export function dateTime(d, opts) {
+  return `${new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${clock12(d, opts)}`;
 }
 
 // A promise that gives up after ms: it rejects with "<what> took over N s" when the answer hasn't come
