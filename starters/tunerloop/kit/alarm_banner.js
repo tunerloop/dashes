@@ -7,7 +7,10 @@
 import { checkAlarms } from './alarms.js';
 import { CHANNELS, shown } from './channels.js';
 
-const SNOOZE_MS = 60000, CHECK_MS = 200;
+// STALE_MS: a reading that hasn't moved on for this long is no reading (the ECU switched off, the
+// link dropped): the alarms clear instead of judging the last values for ever. Longer than the
+// heartbeat's 10 s, so the status-only path (no live view) still gets its alarms.
+const SNOOZE_MS = 60000, CHECK_MS = 200, STALE_MS = 15000;
 let state = {}, lastCheck = 0, el = null, showing = null, spokeAt = {}, voiceOn = false;
 const snoozed = {};
 
@@ -36,13 +39,27 @@ function ensure(root) {
   return el;
 }
 
+// The time an alarm's hold is counted in: the reading's own time (r.t), not the clock, so a reading
+// held on screen after the ECU goes quiet (the last values at key-off: revs still up, voltage and
+// fuel pressure falling) never completes a hold (Steve, 2026-12-01: FUEL PRESSURE LOW and BATTERY
+// at every switch-off). null: no reading to judge (none, or none new for staleMs of wall time).
+// last: { at (the reading time seen last), newAt (wall ms it last moved on) }, updated in place.
+export function readingClock(r, wall, last, staleMs = STALE_MS) {
+  const t = Date.parse(r?.t);
+  if (!r || !Number.isFinite(t)) return r ? wall : null;     // a reading with no time: the clock, as before
+  if (t !== last.at) { last.at = t; last.newAt = wall; }
+  return wall - last.newAt > staleMs ? null : t;
+}
+const seen = { at: null, newAt: 0 };
+
 // r: the live reading (base units, or null); now: ms (performance.now or Date.now: only differences
 // matter); rules: the dash's alarm rules (alarms.js).
 export function showAlarms(root, r, now, rules) {
   const b = ensure(root);
   if (now - lastCheck < CHECK_MS) return;
   lastCheck = now;
-  const out = checkAlarms(state, r, now, rules);
+  const at = readingClock(r, now, seen);
+  const out = checkAlarms(state, at === null ? null : r, at ?? now, rules);
   state = out.state;
   const wall = Date.now();
   const top = out.active.find((a) => !(snoozed[a.id] > wall));

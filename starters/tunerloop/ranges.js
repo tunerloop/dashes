@@ -14,6 +14,8 @@ export const LAMBDA_PARKED = 1.26;   // a bank reading this or more is a parked 
 // Warm-up: below this oil temperature (deg C) the dial's ticks are yellow, the glance page counts
 // down to it, and the automatic Warm-up mode shows oil temp.
 export const WARM_BELOW_C = 60;
+// The head temperature where this engine counts as warm (ect_c's cold zone below).
+export const HEAD_WARM_C = 90;
 
 // A zone at the top of a scale ends at 999 (99 for volts, 9 for lambda), one at the bottom starts at 0:
 // past the scale either way, so a dial that rounds its end out still has its last tick in the zone,
@@ -23,21 +25,27 @@ export const RANGES = {
   // the app sends the tune's (index.js redlineRanges; the Pull view's shift light 800 rpm before it).
   // The real VDO tach prints neither 0 nor 8: left off in Vintage 3D.
   // vdo on the tach: its dial (a gauge box) gets the graphs pages, led by its peak, throttle beside it.
-  rpm: { red: [[7500, 8000]], shift: 6700, dial: { bare: [0, 8] }, vdo: true, glance: { style: 'peak', second: 'tps_pct', redLabel: 'Redline' } },
+  rpm: { red: [[7500, 8000]], shift: 6700, dial: { bare: [0, 8] }, vdo: true, glance: { style: 'peak', second: 'tps_pct', redLabel: 'Redline', quickSecs: 10 } },
   // glance: the Lambda box's charts (its dual dial, kit/twin_dial.js) draw bank 2 and the target beside bank 1.
-  lambda1: { note: 'cyl 1-3', valid: LAMBDA_VALID, red: [[1.15, 9]], warn: [[0.6, 0.75]], glance: { style: 'mixture', also: 'lambda2', target: 'lambda_target', redLabel: 'Lean', warnLine: 'Rich' } },
-  lambda2: { note: 'cyl 4-6', valid: LAMBDA_VALID, red: [[1.15, 9]], warn: [[0.6, 0.75]] },
+  // needleMs: the needle's smoothing (kit/steady.js needleTau). Measured at warm idle in log19 (2026-12-01),
+  // each new reading moved the needle about: battery 4.9 deg, fuel pressure 3.0, oil pressure 1.8,
+  // lambda 1.5, the tach and the temperatures under 0.3 (Steve: fuel and oil needles "very jittery").
+  lambda1: { needleMs: 150, note: 'cyl 1-3', valid: LAMBDA_VALID, red: [[1.15, 9]], warn: [[0.6, 0.75]], glance: { style: 'mixture', also: 'lambda2', target: 'lambda_target', redLabel: 'Lean', warnLine: 'Rich' } },
+  lambda2: { needleMs: 150, note: 'cyl 4-6', valid: LAMBDA_VALID, red: [[1.15, 9]], warn: [[0.6, 0.75]] },
   // ect_c is the cylinder head on this engine. Falling fast is shock cooling (air-cooled aircraft
   // monitors: Lycoming says under 50 deg F, 27.8 deg C, a minute).
-  ect_c: { red: [[210, 999]], warn: [[180, 210]], cooling: [16.7, 27.8], trend: { span: 20 }, vdo: true, dialLabel: 'HEAD {unit}' },
+  // Warm at 90 deg C: where this tune's warm-up enrichment reaches 0 % (log19, 2026-12-01: 0 % from
+  // 3 min 45 s after a cold start, the head at 90 deg C). The dial's ticks are yellow below it, its
+  // graphs draw a Warm line and count down to it. The oil (no sensor) warms well after the head.
+  ect_c: { red: [[210, 999]], warn: [[180, 210]], cold: [[0, HEAD_WARM_C]], cooling: [16.7, 27.8], trend: { span: 20 }, vdo: true, dialLabel: 'HEAD {unit}' },
   iat_c: { red: [[65, 999]], warn: [[50, 65]], vdo: true, dialLabel: 'IAT {unit}', trend: { span: 10 } },
   // vdo: a VDO dial box, with the graphs pages (pages.js); dialLabel the name on its face.
-  battery_v: { red: [[0, 11.8], [15.2, 99]], warn: [[11.8, 12.4]], trend: { span: 1, valid: [8, 18] }, vdo: true, dialLabel: 'VOLTS' },
+  battery_v: { needleMs: 500, red: [[0, 11.8], [15.2, 99]], warn: [[11.8, 12.4]], trend: { span: 1, valid: [8, 18] }, vdo: true, dialLabel: 'VOLTS' },
   // glance: what else its charts draw (kit/trend_views.js): revMin the least that's normal for the
   // revs (the Oil Envelope's rule, OIL below), second another channel on its own scale.
-  oil_kpa: { red: [[0, 100]], vdo: true, dialLabel: 'OIL {unit}', trend: { span: 100 }, glance: { revMin: true } },
+  oil_kpa: { needleMs: 500, red: [[0, 100]], vdo: true, dialLabel: 'OIL {unit}', trend: { span: 100 }, glance: { revMin: true } },
   speed_kmh: { max: 260, vdo: true, dialLabel: '{unit}', trend: { span: 20 }, glance: { second: 'tps_pct' } },   // 260 km/h: the mph dial reads to 160
-  fuel_kpa: { red: [[0, 250]], vdo: true, dialLabel: 'FUEL {unit}', trend: { span: 50 } },
+  fuel_kpa: { needleMs: 500, red: [[0, 250]], vdo: true, dialLabel: 'FUEL {unit}', trend: { span: 50 } },
   // 248 and 230 deg F: an air-cooled six's usual limits. Warming up: under 60 deg C,
   // from the dial's start. The dial prints no number on its first tick, like the tach's 0, and its name
   // with the unit on the face (the LCD shows just the number).

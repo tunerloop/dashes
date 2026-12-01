@@ -6,10 +6,10 @@
 // are in the chosen display units (units.js); a units change rebuilds the boxes (the dash builds its panels again).
 import { CHANNELS, zoneOf, reading, shown, maxChars } from './channels.js';
 import { icon } from './icons.js';
-import { steadyText, holdAngle, ease } from './steady.js';
+import { steadyText, holdAngle, ease, needleTau } from './steady.js';
 import { esc, f1 } from './html.js';
 import { VDO_DIGITS } from './vdo-digits.js';
-import { drawRecent, drawGlanceView } from './trend_views.js';
+import { drawRecent, drawGlanceView, quickView } from './trend_views.js';
 import { drawMixCompass, drawGCompass, drawGEnvelope } from './compass_views.js';
 
 // Where the light comes from in Vintage 3D, in the dial's degrees (0 up, clockwise): the needle's
@@ -125,7 +125,7 @@ export function makeGauge(key) {
         return;
       }
       if (text === '-') nwrap.style.display = '';   // back: the needle starts where the reading is
-      cur = ease(cur, target, dt, tauMs);
+      cur = ease(cur, target, dt, needleTau(tauMs, base));
       const a = holdAngle(held, ang(cur));            // still unless it would move more than a hair
       if (a !== held) { held = a; needle.setAttribute('transform', `rotate(${a.toFixed(2)})`); needle.classList.toggle('flip', !(a > lightAt && a < lightAt + 180)); }   // which bevel faces the light
       const t = steady(raw);
@@ -187,9 +187,9 @@ export function makeGlance(key, view = 'recent') {
   return {
     el,
     set() {},
-    frame() {                                         // the charts a point a second, the compasses' trails 10 times a second, or when resized
+    frame() {                                         // the charts a point a second, the compasses' trails and a few seconds' chart 10 times a second, or when resized
       const now = performance.now(), w = cv.clientWidth, h = cv.clientHeight, compass = COMPASS[view];
-      if (now - drawnAt < (compass ? 100 : 1000) && w === drawnW && h === drawnH) return;
+      if (now - drawnAt < (compass || quickView(key, view) ? 100 : 1000) && w === drawnW && h === drawnH) return;
       drawnAt = now; drawnW = w; drawnH = h;
       if (compass) compass(cv); else drawGlanceView(cv, key, view);
     },

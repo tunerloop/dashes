@@ -9,7 +9,7 @@
 // colour their ticks. On overrun (fuel cut, the widebands read air) a bank's LCD says CUT. It draws in
 // the dials' own classes (boxes.css, themes.css), so every gauge style dresses it like the others.
 import { CHANNELS, shown, reading } from './channels.js';
-import { steadyText, holdAngle, ease } from './steady.js';
+import { steadyText, holdAngle, ease, needleTau } from './steady.js';
 import { esc, f1 } from './html.js';
 import { overrun } from './hist.js';
 
@@ -64,7 +64,7 @@ export function makeTwinDial() {
         if (t !== p.text) { p.v.textContent = t; p.text = t; }
         p.needle.style.display = p.raw === null || cut ? 'none' : '';
         if (p.raw === null || cut) { p.cur = null; continue; }
-        p.cur = ease(p.cur, p.raw, dt, tauMs);
+        p.cur = ease(p.cur, p.raw, dt, needleTau(tauMs, CHANNELS[p.key]));
         const a = holdAngle(p.held, twinAngle(p.s, p.cur));
         if (a !== p.held) { p.held = a; p.needle.setAttribute('transform', `rotate(${a.toFixed(2)})`); }
       }

@@ -6,7 +6,9 @@ import { leanest } from './kit/alarms.js';
 import { oilMin } from './kit/oil.js';
 import { LAMBDA_PARKED } from './ranges.js';
 
-const running = (r) => (r.rpm ?? 0) > 400;
+// Running: over 600 rpm, so the spin-down after the key goes off (revs falling through a few hundred
+// while the fuel pump and the voltage drop) isn't judged as a running engine. Idle is about 1000.
+const running = (r) => (r.rpm ?? 0) > 600;
 const lean = (r) => leanest(r, LAMBDA_PARKED);
 
 // A temperature's red and amber alarms, each clearing `back` degrees below.

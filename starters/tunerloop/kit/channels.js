@@ -18,6 +18,7 @@
 //   note: a second line on a dial (which cylinders a wideband reads).
 //   trend: the value panel's history: span, the least height of its chart; valid, what it counts.
 //   shift (rpm): where the Pull view's shift light comes on.
+//   needleMs: the dial needle's own smoothing (steady.js needleTau), for a channel whose sender is noisy.
 //   cooling: [amber, red] in deg C a minute: a temperature falling faster than this warns.
 //   vdo: the big-number box also carries a dial (Vintage 3D shows it); dialLabel: the name on the
 //     dial's face, with {unit} where the unit goes; dial.bare, dial.bareFirst: labels a real dial

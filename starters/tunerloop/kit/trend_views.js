@@ -4,11 +4,11 @@
 // minutes from the phone's own history, today and the last 30 days from the hub's (trend_data.js).
 // Time with no data takes no room: each gap is one small mark with its length. Also the last minute
 // along the bottom of a value panel (drawRecent).
-import { hist } from './hist.js';
+import { hist, FAST_HZ } from './hist.js';
 import { CHANNELS, warmAt } from './channels.js';
 import { oilMin } from './oil.js';
 import { prep, themeOf, trace, signed } from './kit.js';
-import { niceRange, gapText, glance, etaText, growSpan, bucketSeries, bucketSummary, binSeries, binSize } from './trend_rules.js';
+import { niceRange, gapText, glance, etaText, growSpan, bucketSeries, bucketSummary, slideSeries, binSize } from './trend_rules.js';
 import { view, grid, gridText, valText, glanceStyle, isTemp, cell, widestText, glanceFrame } from './glance_frame.js';
 import { trendData } from './trend_data.js';
 import { clock12 } from './time.js';
@@ -42,8 +42,30 @@ export function drawRecent(cv, key, secs, timeLabel) {
 // view: 'recent' (the last 15 minutes, one point a second), 'today' (15-minute buckets since
 // midnight) or 'days' (one point a day for 30 days); stored ones from the hub (trend_data.js), time
 // with no data one small mark with its length.
+// view 'quick' (a panel's graphs page): the last few seconds for a channel whose ranges give
+// glance.quickSecs and that the fast history keeps (hist.js), else the same as 'recent'.
 export function drawGlanceView(cv, key, view = 'recent') {
-  (view === 'today' ? glanceToday : view === 'days' ? glanceDays : drawGlance)(cv, key);
+  (view === 'today' ? glanceToday : view === 'days' ? glanceDays : quickView(key, view) ? drawQuick : drawGlance)(cv, key);
+}
+export const quickView = (key, view) => view === 'quick' && !!CHANNELS[key]?.glance?.quickSecs && !!hist.fast[key];
+
+// The last glance.quickSecs seconds from the fast history (25 a second), in the same look as the 15
+// minutes: the style's two numbers (the tach: peak and average) over the line, the second channel
+// (throttle) beside it, the reading now riding the newest point.
+function drawQuick(cv, key) {
+  const v = view(key), { ch, conv, base } = v, secs = base.glance.quickSecs, ring = hist.fast[key];
+  const span = secs * FAST_HZ, n = Math.min(span, ring.len), vals = [];
+  for (let k = 0; k < n; k++) vals.push(conv(ring.at(k)));
+  const held = vals.filter(Number.isFinite), style = glanceStyle(base);
+  const stat = held.length ? { min: Math.min(...held), max: Math.max(...held), avg: held.reduce((t, x) => t + x, 0) / held.length } : {};
+  const k2 = base.glance.second, c2 = k2 && CHANNELS[k2], ring2 = k2 && hist.fast[k2];
+  const second = c2 && ring2 ? { at: (k) => (k < ring2.len ? ring2.at(k) : NaN), lo: c2.min, hi: c2.max, label: `${c2.short || c2.label}${c2.unit ? ` ${c2.unit}` : ''}` } : null;
+  glanceFrame(cv, key, {
+    cells: style.recent.filter(([k]) => k in stat).map(([k, name]) => cell(name, v, stat[k])), widest: [wide(v)], warming: false, span,
+    vals: held, at: (k) => vals[k] ?? NaN, under: null, breaks: hist.breaks('fast', span), timeLabel: `${secs} s`,
+    tip: (k, val) => [k < 1 ? 'Now' : `${(k / FAST_HZ).toFixed(1)} s ago`, valText(ch, val)], now: held.length ? vals.find(Number.isFinite) : null,
+    extra: [], second, seconds: secs,
+  });
 }
 
 // The last 15 minutes (the chart's time axis grows from 10 s as readings come in, so the line spans
@@ -57,18 +79,19 @@ export function drawGlance(cv, key, most = 900) {
   const s = glance(raw, { warmAt: temp ? warmAt(base) : null, minMove: (base.trend?.span ?? 20) / 20 }), warming = s && s.warmS !== undefined;
   const vals = raw.map(conv), held = vals.filter(Number.isFinite), lo = held.length ? Math.min(...held) : null;
   const avg = held.length ? held.reduce((t, x) => t + x, 0) / held.length : null, hi = s ? conv(s.max) : null;
-  // Drawn in bins of B seconds (about 90 points), so a busy reading stays readable over 15 minutes:
-  // each bin's average as the line, and for a pressure its lowest dashed (a dip stays seen).
-  const B = binSize(secs), bins = binSeries((k) => vals[k], n, B), span = Math.max(2, Math.ceil(secs / B));
+  // Smoothed over B seconds (secs / 90), so a busy reading stays readable over 15 minutes: the
+  // average as the line, and for a pressure its lowest dashed (a dip stays seen). One point a second,
+  // so the line scrolls (trend_rules.js slideSeries).
+  const B = binSize(secs), bins = slideSeries((k) => vals[k], n, B), span = Math.max(2, secs);
   const style = glanceStyle(base), at = (k) => bins.avg[k] ?? NaN, under = style.recentEdge ? (k) => bins[style.recentEdge][k] ?? NaN : null;
-  const rawBreaks = hist.breaks('slow', secs), breaks = rawBreaks.map((b) => ({ ...b, k: b.k < 0 ? b.k : Math.floor(b.k / B) }));
+  const rawBreaks = hist.breaks('slow', secs), breaks = rawBreaks;
   const { extra, second, alsoAvg } = glanceAdds(v, n, B), stat = { min: lo, max: hi, avg, alsoAvg };
   const cells = temp ? [['Trend', s && s.rate !== null ? signed(delta(s.rate * 60), 0) : '-', `${ch.unit}/min`],
     warming ? ['Warm in', etaText(s.warmS), '', 'cold'] : cell('Max', v, hi)] : style.recent.map(([k, name]) => cell(name, v, stat[k]));
   const tip = ringTip(ch, rawBreaks);
   glanceFrame(cv, key, {
     cells, widest: temp ? ['+88', '8:88', wide(v)] : [wide(v)], warming, span, vals: [...bins.avg, ...(under ? bins[style.recentEdge] : []), ...extra.vals], at, under, breaks,
-    timeLabel: gapText(secs * 1000), tip: (k, val) => tip(k * B, val), now: s ? conv(s.now) : null, extra: extra.series, second, seconds: secs, mainLabel: extra.mainLabel,
+    timeLabel: gapText(secs * 1000), tip, now: s ? conv(s.now) : null, extra: extra.series, second, seconds: secs, mainLabel: extra.mainLabel,
   });
 }
 const wide = (v) => widestText(v);
@@ -80,19 +103,19 @@ const wide = (v) => widestText(v);
 function glanceAdds(v, n, B) {
   const extra = { series: [], vals: [] }, g = v.base.glance || {}, ringOf = (k) => (r) => (k < r.len ? r.at(k) : NaN);
   if (g.revMin && hist.slow.rpm) {
-    const rpm = binSeries((k) => ringOf(k)(hist.slow.rpm), n, B).avg, line = rpm.map((r) => (r > 300 ? v.conv(oilMin(r)) : NaN));
+    const rpm = slideSeries((k) => ringOf(k)(hist.slow.rpm), n, B).avg, line = rpm.map((r) => (r > 300 ? v.conv(oilMin(r)) : NaN));
     extra.series.push({ fn: (k) => line[k] ?? NaN, color: 'red', w: 1.5, label: 'Normal min' });
     extra.vals.push(...line.filter(Number.isFinite));
   }
   const paired = pairedLines(v, (key) => {
     const ring = hist.slow[key];
     if (!ring) return null;
-    const line = binSeries((k) => ringOf(k)(ring), n, B).avg.map((x) => v.conv(x)), held = line.filter(Number.isFinite);
+    const line = slideSeries((k) => ringOf(k)(ring), n, B).avg.map((x) => v.conv(x)), held = line.filter(Number.isFinite);
     return { line, avg: held.length ? held.reduce((t, x) => t + x, 0) / held.length : null };
   });
   extra.series.push(...paired.series); extra.vals.push(...paired.vals); extra.mainLabel = paired.mainLabel;
   const k2 = g.second, c2 = k2 && CHANNELS[k2], ring2 = k2 && hist.slow[k2];
-  const b2 = ring2 ? binSeries((k) => ringOf(k)(ring2), n, B).avg : null;
+  const b2 = ring2 ? slideSeries((k) => ringOf(k)(ring2), n, B).avg : null;
   const second = c2 && b2 ? { at: (k) => b2[k] ?? NaN, lo: c2.min, hi: c2.max, label: `${c2.short || c2.label}${c2.unit ? ` ${c2.unit}` : ''}` } : null;
   return { extra, second, alsoAvg: paired.alsoAvg };
 }

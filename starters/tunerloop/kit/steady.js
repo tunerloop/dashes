@@ -46,4 +46,8 @@ export function steadyText(ch, opts = {}) {
 
 // Smoothing: the shown value closes most of the gap to the target in about 3 x tauMs (0.2 s for the
 // hub's 5 readings a second; Direct's 20 a second need far less). The dials' needles move by it.
+// needleTau: the smoothing a dial's needle gets: the path's (tauMs: the hub's 70 ms, Direct's none)
+// or the channel's own needleMs (a dash's ranges), whichever is longer. A noisy sender (a pressure, the
+// battery) keeps a calm needle even on Direct's 20 readings a second, the tach stays instant.
+export const needleTau = (tauMs, ch) => Math.max(tauMs ?? 0, ch?.needleMs ?? 0);
 export const ease = (cur, target, dtMs, tauMs = 70) => (cur === null || tauMs <= 0 ? target : cur + (target - cur) * (1 - Math.exp(-dtMs / tauMs)));

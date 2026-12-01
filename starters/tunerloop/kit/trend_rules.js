@@ -116,16 +116,20 @@ export function bucketSummary(rows) {
   return { min: Math.min(...mins), max: Math.max(...held.map((r) => r.max)), avg: held.reduce((t, r) => t + r.avg * (r.n || 1), 0) / n };
 }
 
-// A ring of one sample a second (newest first, get(k)) as bins of B seconds, newest first: each bin's
-// average, lowest and highest of its finite samples (NaN for a bin with none). n: samples to use.
-export function binSeries(get, n, B) {
-  const avg = [], min = [], max = [];
-  for (let b = 0; b * B < n; b++) {
+// A ring of one sample a second (newest first, get(k)) smoothed over B seconds: point k is the
+// average, lowest and highest of the finite samples k to k+B-1 (it and the B-1 before it; NaN when
+// none). One point per sample, each always made from the same samples, so as readings come in the
+// line keeps its shape and scrolls instead of every bin's average changing each second (Steve,
+// 2026-12-01: the oil history "ticks and fluctuates" instead of scrolling). n: samples to use.
+export function slideSeries(get, n, B) {
+  const avg = [], min = [], max = [], x = [];
+  for (let k = 0; k < n + B - 1; k++) x.push(k < n ? get(k) : NaN);
+  for (let k = 0; k < n; k++) {
     let s = 0, c = 0, lo = Infinity, hi = -Infinity;
-    for (let k = b * B; k < Math.min((b + 1) * B, n); k++) { const x = get(k); if (Number.isFinite(x)) { s += x; c++; lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+    for (let q = k; q < k + B; q++) { const v = x[q]; if (Number.isFinite(v)) { s += v; c++; if (v < lo) lo = v; if (v > hi) hi = v; } }
     avg.push(c ? s / c : NaN); min.push(c ? lo : NaN); max.push(c ? hi : NaN);
   }
   return { avg, min, max };
 }
-// The bin size that keeps a chart of secs seconds near `points` points.
+// The smoothing window (seconds) that keeps a chart of secs seconds about as smooth as `points` points.
 export const binSize = (secs, points = 90) => Math.max(1, Math.round(secs / points));

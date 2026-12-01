@@ -45,7 +45,10 @@ export function makePageView(spec, page) {
   const el = document.createElement('div');
   el.className = `page page-${page.kind}`;
   el.hidden = true;
-  const box = page.kind === 'graphs' ? makeGlance(spec.key, page.view) : makeBox(page.keys ? { ...spec, keys: page.keys } : spec);
+  // The panel's graphs page shows the last few seconds for a channel the ranges give glance.quickSecs
+  // (the tach: 10 s, Steve 2026-12-01); its full screen pages keep the 15 minutes.
+  const view = page.where === 'panel' && page.view === 'recent' ? 'quick' : page.view;
+  const box = page.kind === 'graphs' ? makeGlance(spec.key, view) : makeBox(page.keys ? { ...spec, keys: page.keys } : spec);
   box.el.hidden = false;
   el.append(box.el);
   return {
