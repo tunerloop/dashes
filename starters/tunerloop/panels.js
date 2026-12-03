@@ -133,7 +133,7 @@ export function createPanels(root, api, start) {
       if (!auto || fullPanel === panel) keep.add(panelView(panel));   // under full screen it stays ready for the slide out
       if (fullPanel === panel && !auto) keep.add(viewOf(panel));
     }
-    for (const v of slide?.views || []) keep.add(v);   // a page sliding in stays on screen
+    if (slide && !slide.panel.auto) for (const v of slide.views) keep.add(v);   // a page sliding in stays on screen (not under an automatic mode)
     for (const panel of panels) for (const e of panel.boxes) for (const v of e.views) if (v) v.el.hidden = !keep.has(v);
     layer.el.hidden = !fullPanel && !slide?.layer;
     root.toggleAttribute('data-full', !!fullPanel);

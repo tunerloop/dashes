@@ -45,10 +45,13 @@ export function makeSlide({ axis, dir, from, to, ref, label = '' }) {
     async finish(go) {
       const went = go && to.length > 0, end = targets(went ? -dir * size : 0);
       const now = targets(offset);
-      await Promise.all(end.map(([e, t], k) => {
+      // At most a little past MS: an animation that never reports finished (a throttled frame, a page
+      // hidden mid-slide) would leave the slide, and the page it brought in, on screen for good.
+      const done = Promise.all(end.map(([e, t], k) => {
         e.style.transform = t;
         return e.animate([{ transform: now[k][1] }, { transform: t }], { duration: MS, easing: 'ease-out' }).finished.catch(() => {});
       }));
+      await Promise.race([done, new Promise((ok) => setTimeout(ok, MS + 150))]);
       return went;
     },
     // Every element back to where it lays out on its own.
