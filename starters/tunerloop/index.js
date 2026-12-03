@@ -42,7 +42,7 @@ export default function mount(api) {
   const panels = createPanels(root, api, start);
   // Under a test address the automatic modes are off unless it asks for them (auto=1): the simulated
   // drive keeps setting them off.
-  const autosFrom = (x) => (start && !start.auto ? {} : { pull: x.auto_pull, corner: x.auto_corner, stop: x.auto_stop, warm: x.auto_warm, warmBelow: WARM_BELOW_C });
+  const autosFrom = (x) => (start && !start.auto) || !x.auto_all ? {} : ({ pull: x.auto_pull, corner: x.auto_corner, stop: x.auto_stop, warm: x.auto_warm, warmBelow: WARM_BELOW_C });
   let autoOn = autosFrom(s);
   api.on('settings', () => openSettings(root, api, s, redline, (next) => {
     const restyle = next.style !== s.style && !start?.theme;
