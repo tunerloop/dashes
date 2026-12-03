@@ -11,6 +11,66 @@
     "history",
     "tune"
   ],
+  "settings": [
+    {
+      "key": "style",
+      "name": "Gauge style",
+      "type": "choice",
+      "default": "vintage3d",
+      "options": [
+        [
+          "modern",
+          "Modern"
+        ],
+        [
+          "vintage",
+          "Vintage Flat"
+        ],
+        [
+          "vintage3d",
+          "Vintage 3D"
+        ],
+        [
+          "race",
+          "Race"
+        ]
+      ]
+    },
+    {
+      "key": "auto_all",
+      "name": "Automatic modes",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "auto_pull",
+      "name": "Hard acceleration",
+      "type": "switch",
+      "default": true,
+      "under": "auto_all"
+    },
+    {
+      "key": "auto_corner",
+      "name": "Cornering",
+      "type": "switch",
+      "default": true,
+      "under": "auto_all"
+    },
+    {
+      "key": "auto_stop",
+      "name": "Stoplight",
+      "type": "switch",
+      "default": true,
+      "under": "auto_all"
+    },
+    {
+      "key": "auto_warm",
+      "name": "Warm-up",
+      "type": "switch",
+      "default": true,
+      "under": "auto_all"
+    }
+  ],
   "styles": [
     "kit/themes.css",
     "kit/uplot.css",
