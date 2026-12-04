@@ -3,13 +3,14 @@
 //   Hard acceleration: full throttle and pulling -> the Pull view (RPM, speed, 0-60 or 50-70 timer).
 //   Cornering: past 0.5 g above 15 km/h -> the G meter, held 6 s after the last big g.
 //   Stoplight: stopped 3 s -> oil pressure, oil temp, head temp, battery; back above 8 km/h (5 mph).
-//   Warm-up: oil under the dash's warm-up point (on.warmBelow, deg C) -> oil temp on the right panel.
+//   Warm-up: oil under the dash's warm-up point (on.warmBelow, deg C) -> oil temp on the right panel;
+//   never for a reading under the dash's lowest real one (on.warmFrom: no sensor reads -40).
 // Hard acceleration beats Cornering beats Stoplight (all left panel); Warm-up is the right panel.
 // Which are on, and the warm-up point, are the dash's (its settings and ranges). autoStep is pure,
 // so it is tested without a page.
 
 // st: last state ({} to start); r: the reading (speed_kmh, g_lat, g_long from the phone; tps_pct,
-// oil_temp_c from the car); now: ms; on: { pull, corner, stop, warm } and warmBelow.
+// oil_temp_c from the car); now: ms; on: { pull, corner, stop, warm }, warmBelow and warmFrom.
 // Returns { st, left, right }: a mode key or null for each panel.
 export function autoStep(st, r, now, on) {
   const s = { stillSince: null, stopped: false, cornerUntil: -1, pullOff: null, pulling: false, holdPull: -1, ...st };
@@ -29,6 +30,6 @@ export function autoStep(st, r, now, on) {
   if (on.pull && (s.pulling || now < s.holdPull)) left = 'pull';
   else if (on.corner && now < s.cornerUntil) left = 'corner';
   else if (on.stop && s.stopped) left = 'stop';
-  const right = on.warm && typeof r?.oil_temp_c === 'number' && r.oil_temp_c < on.warmBelow ? 'warm' : null;
+  const right = on.warm && typeof r?.oil_temp_c === 'number' && r.oil_temp_c < on.warmBelow && r.oil_temp_c >= (on.warmFrom ?? -Infinity) ? 'warm' : null;
   return { st: s, left, right };
 }
