@@ -23,11 +23,27 @@ const SLOW_KEYS = ['ect_c', 'oil_temp_c', 'iat_c', 'battery_v', 'oil_kpa', 'spee
 // longer than this is remembered as a break to mark on the chart.
 const BREAK_MS = 3000;
 
+// Bank balance by throttle (compass_views.js drawBalance): bank 2's lambda over bank 1's, less one,
+// in throttle bands (TPS %, each band from its number up to the next). Each band keeps a running mean
+// of its own readings that turns into a moving one after BAND_N of them (20 s in that band), so a
+// change to the throttle linkage shows within a minute of idling, and a band not driven in keeps its
+// last value. A split that changes with throttle is air (the throttle sync); one that stays the same at
+// all throttle is fuel or a sensor.
+export const TPS_BANDS = [0, 1, 3, 6, 10, 20, 40];
+const BAND_N = 20 * FAST_HZ;
+export const bandOf = (tps) => (typeof tps === 'number' && Number.isFinite(tps) ? TPS_BANDS.findLastIndex((b) => tps >= b) : -1);
+export function bankSplit(r) {
+  const a = r?.lambda1, b = r?.lambda2;
+  if (overrun(r) || typeof a !== 'number' || typeof b !== 'number' || !(a > 0.6 && a < 1.3 && b > 0.6 && b < 1.3)) return null;
+  return b / a - 1;
+}
+
 export function createHistory() {
   const fast = Object.fromEntries(FAST_KEYS.map((k) => [k, new Ring(30 * FAST_HZ)]));
   const slow = Object.fromEntries(SLOW_KEYS.map((k) => [k, new Ring(900)]));
   const cut = new Ring(30 * FAST_HZ);
   const peak = { l: 0, r: 0, a: 0, b: 0 };
+  const bands = TPS_BANDS.map(() => ({ v: 0, n: 0 }));   // bank balance: each band's split and how many readings it has
   const marks = { fast: { n: 0, last: -Infinity, list: [], size: 30 * FAST_HZ }, slow: { n: 0, last: -Infinity, list: [], size: 900 } };
   let clock = -Infinity;
   const stepped = (m, now) => {
@@ -37,14 +53,15 @@ export function createHistory() {
   };
   const rings = () => [...Object.entries(fast).map(([k, r]) => [`f:${k}`, r]), ...Object.entries(slow).map(([k, r]) => [`s:${k}`, r]), ['cut', cut]];
   return {
-    fast, slow, cut, peak,
+    fast, slow, cut, peak, bands,
     // A copy of everything, for a dash starting up in its frame (it restores it there).
     snapshot() {
-      return { rings: Object.fromEntries(rings().map(([k, r]) => [k, { a: r.a.slice(), i: r.i, len: r.len }])), peak: { ...peak }, marks: JSON.parse(JSON.stringify(marks)), clock };
+      return { rings: Object.fromEntries(rings().map(([k, r]) => [k, { a: r.a.slice(), i: r.i, len: r.len }])), peak: { ...peak }, bands: bands.map((x) => ({ ...x })), marks: JSON.parse(JSON.stringify(marks)), clock };
     },
     restore(s) {
       for (const [k, r] of rings()) { const x = s?.rings?.[k]; if (x && x.a?.length === r.n) { r.a.set(x.a); r.i = x.i; r.len = x.len; } }
       Object.assign(peak, s?.peak || {});
+      bands.forEach((x, i) => { const y = s?.bands?.[i]; if (Number.isFinite(y?.v) && Number.isFinite(y?.n)) Object.assign(x, { v: y.v, n: y.n }); });
       for (const kind of ['fast', 'slow']) {
         const m = s?.marks?.[kind];
         if (m) Object.assign(marks[kind], { n: m.n, last: m.last ?? -Infinity, list: m.list || [] });
@@ -70,6 +87,8 @@ export function createHistory() {
         stepped(marks.fast, now);
         for (const k of FAST_KEYS) fast[k].push(r?.[k]);
         cut.push(overrun(r) ? 1 : 0);
+        const sp = bankSplit(r), bi = bandOf(r?.tps_pct);
+        if (sp !== null && bi >= 0) { const x = bands[bi]; x.n++; x.v += (sp - x.v) / Math.min(x.n, BAND_N); }
         const x = r?.g_lat, y = r?.g_long;
         if (typeof x === 'number' && typeof y === 'number') {
           peak.r = Math.max(peak.r, x); peak.l = Math.max(peak.l, -x); peak.a = Math.max(peak.a, y); peak.b = Math.max(peak.b, -y);

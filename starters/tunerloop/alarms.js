@@ -4,12 +4,15 @@
 import { CHANNELS, num } from './kit/channels.js';
 import { leanest } from './kit/alarms.js';
 import { oilMin } from './kit/oil.js';
-import { LAMBDA_PARKED } from './ranges.js';
+import { LAMBDA_PARKED, FUEL_ACROSS } from './ranges.js';
 
 // Running: over 600 rpm, so the spin-down after the key goes off (revs falling through a few hundred
 // while the fuel pump and the voltage drop) isn't judged as a running engine. Idle is about 1000.
 const running = (r) => (r.rpm ?? 0) > 600;
 const lean = (r) => leanest(r, LAMBDA_PARKED);
+// Fuel pressure across the injectors: the rail (a gauge reading) plus the manifold's vacuum taken off,
+// with about 100 kPa of air outside; the rail itself without a MAP reading.
+export const fuelAcross = (r) => (num(r.fuel_kpa) === null ? null : num(r.map_kpa) === null ? r.fuel_kpa : r.fuel_kpa - r.map_kpa + 100);
 
 // A temperature's red and amber alarms, each clearing `back` degrees below.
 function tooHot(id, key, text, back) {
@@ -35,7 +38,11 @@ export const ALARMS = [
     on: (r) => running(r) && (r.tps_pct ?? 0) > 50 && lean(r) > 0.08, off: (r) => !((r.tps_pct ?? 0) > 40 && lean(r) > 0.05) },
   { id: 'lean-warn', sev: 'warn', key: 'lambda', lean, text: 'LEAN UNDER LOAD', holdMs: 1000,
     on: (r) => running(r) && (r.tps_pct ?? 0) > 50 && lean(r) > 0.05, off: (r) => !((r.tps_pct ?? 0) > 40 && lean(r) > 0.03) },
-  { id: 'fuel-low', sev: 'red', key: 'fuel_kpa', text: 'FUEL PRESSURE LOW', holdMs: 1000, on: (r) => running(r) && num(r.fuel_kpa) !== null && r.fuel_kpa < 250, off: (r) => !running(r) || r.fuel_kpa > 265 },
+  // fuel pressure across the injectors (FUEL_ACROSS): the regulator follows manifold vacuum, so the
+  // rail drops to about 230 kPa (33 psi) on a closed-throttle lift-off with nothing wrong. The hold
+  // rides out the pump building pressure at start (log11, 2026-12-05: under 260 for under a second).
+  { id: 'fuel-low', sev: 'red', key: 'fuel_kpa', text: 'FUEL PRESSURE LOW', holdMs: 1500,
+    on: (r) => running(r) && fuelAcross(r) !== null && fuelAcross(r) < FUEL_ACROSS.low, off: (r) => !running(r) || !(fuelAcross(r) <= FUEL_ACROSS.clear) },
   { id: 'batt-red', sev: 'red', key: 'battery_v', text: 'BATTERY', holdMs: 5000, on: (r) => running(r) && num(r.battery_v) !== null && (r.battery_v < 11.8 || r.battery_v > 15.2), off: (r) => !running(r) || (r.battery_v > 12.2 && r.battery_v < 15) },
   { id: 'charge', sev: 'warn', key: 'battery_v', text: 'NOT CHARGING', holdMs: 10000, on: (r) => running(r) && r.rpm > 1500 && num(r.battery_v) !== null && r.battery_v < 12.6, off: (r) => !running(r) || r.battery_v > 13 },
 ];

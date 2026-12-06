@@ -5,6 +5,10 @@
 //    table), left and right is them disagreeing (a leak or an injector on one side). Rings at 3, 6
 //    and 9 %, the last 2 s as a trail, the last 30 s as a faint cloud, the dot now coloured by how far
 //    off it is, and in a line what it means when something wants attention.
+//  - balance: the banks against each other by throttle (hist.bands): a bar for each throttle band,
+//    up where bank 2 is leaner, down where bank 1 is, the band the throttle is in now marked. A split
+//    that changes with throttle is the throttle sync; one the same at every throttle is an injector or
+//    a wideband.
 //  - g: the phone's lateral and long g, rings at 0.5 and 1.0 g, the last 10 s as a fading trail, and
 //    this drive's peaks marked on each axis (hist.peak).
 //  - gtoday, gdays: the grip used, from the hub: each 15 minutes of today (each day of the last 30)
@@ -12,7 +16,7 @@
 //    each way marked (drawGEnvelope, from the phone's 5 s rows: recorder.js).
 // Both read the 25-a-second rings (hist.fast); the numbers on top are the newest, steadied over a
 // moment so they read at a glance.
-import { hist, FAST_HZ } from './hist.js';
+import { hist, FAST_HZ, TPS_BANDS, bandOf } from './hist.js';
 import { CHANNELS } from './channels.js';
 import { prep, themeOf, typeScale, font, text, line, signed } from './kit.js';
 import { glanceHead } from './glance_frame.js';
@@ -40,6 +44,52 @@ export function mixVerdict(e) {
   if (Math.abs(e[1]) > 0.04) return e[1] > 0 ? `Bank 2 leaner: leak or injector${which('lambda2')}` : `Bank 1 leaner: leak or injector${which('lambda1')}`;
   if (Math.abs(e[0]) > 0.03) return e[0] > 0 ? 'Both lean: fuel table' : 'Both rich: fuel table';
   return '';
+}
+
+// Bank balance from hist.bands: each band's split (null until it has 2 s of readings), the idle
+// band's, the mean of the bands from 3 % up (weighted by readings), and what it means in a line, or
+// '' when nothing wants attention.
+const BAND_MIN = 2 * FAST_HZ, OFF_IDLE = TPS_BANDS.indexOf(3);
+export function balance(bands = hist.bands) {
+  const split = bands.map((x) => (x.n >= BAND_MIN ? x.v : null));
+  let s = 0, n = 0;
+  bands.forEach((x, i) => { if (i >= OFF_IDLE && split[i] !== null) { const w = Math.min(x.n, 20 * FAST_HZ); s += x.v * w; n += w; } });
+  const idle = split[0], off = n ? s / n : null, seen = split.filter((v) => v !== null);
+  let say = '';
+  if (idle !== null && off !== null && Math.abs(idle - off) > 0.04) say = 'Changes with throttle: throttle sync';
+  else if (seen.length >= 2 && (seen.every((v) => v > 0.04) || seen.every((v) => v < -0.04))) say = 'Same at all throttle: injector or wideband';
+  return { split, idle, off, say };
+}
+
+export function drawBalance(cv) {
+  const c = prep(cv); if (!c) return;
+  const [g, w, h] = c, T = themeOf(cv), Z = typeScale(w, h), pct = (x) => (x === null ? '-' : `${signed(x * 100, 1)}%`);
+  const { split, idle, off, say } = balance(), now = bandOf(F.tps_pct.at(0));
+  const { p, top } = glanceHead(cv, g, w, h, T, Z, [['Idle', pct(idle), 'bank 2 +'], ['Off idle', pct(off), 'bank 2 +']], ['+88.8%']);
+  const W = windowAt(g, T, w, h, p, top), ink = T.chartLine || T.fg, fs = Math.max(10, Math.min(13, Z.lbl * 1.05)), f = small(T, Z);
+  const x0 = W.x + fs * 2.6, x1 = W.x + W.w - fs * 0.6, y0 = W.y + fs * 1.8, y1 = W.y + W.h - fs * (say ? 3.6 : 2.4), cy = (y0 + y1) / 2, rng = 0.1;
+  const Y = (v) => cy - clamp(v, -rng, rng) / rng * (y1 - y0) / 2, slot = (x1 - x0) / TPS_BANDS.length;
+  for (const r of [-0.09, -0.06, -0.03, 0.03, 0.06, 0.09]) {                    // the scale, as the compass's rings
+    line(g, x0, Y(r), x1, Y(r), T.grid);
+    text(g, `${signed(r * 100, 0)}`, x0 - 4, Y(r) + fs * 0.35, font(T, Math.max(9, fs - 2), 600), T.label, 'right');
+  }
+  line(g, x0, cy, x1, cy, ink, 1.5);
+  split.forEach((v, i) => {
+    const bx = x0 + slot * i + slot * 0.18, bw = slot * 0.64, live = i === now;
+    if (v === null) { g.globalAlpha = 0.5; line(g, bx + bw * 0.3, cy, bx + bw * 0.7, cy, T.label, 2); g.globalAlpha = 1; }
+    else {
+      const far = Math.abs(v), y = Y(v);
+      g.save(); g.globalAlpha = live ? 1 : 0.55; g.fillStyle = far > 0.06 ? T.red : far > 0.03 ? (T.warn || ink) : ink;
+      if (live) { g.shadowColor = ink; g.shadowBlur = T.chartGlow; }
+      g.fillRect(bx, Math.min(y, cy), bw, Math.max(1.5, Math.abs(y - cy))); g.restore();
+    }
+    if (live) { g.fillStyle = ink; g.beginPath(); g.moveTo(bx + bw / 2, y1 + fs * 0.4); g.lineTo(bx + bw / 2 - 5, y1 + fs * 0.4 + 7); g.lineTo(bx + bw / 2 + 5, y1 + fs * 0.4 + 7); g.fill(); }
+    text(g, i === TPS_BANDS.length - 1 ? `${TPS_BANDS[i]}+` : `${TPS_BANDS[i]}`, bx + bw / 2, y1 + fs * 1.9, f, live ? ink : T.label, 'center');
+  });
+  text(g, 'Bank 2 leaner', W.x + 5, W.y + fs + 3, f, T.label, 'left');
+  text(g, 'Throttle %', W.x + W.w - 5, W.y + fs + 3, f, T.label, 'right');
+  text(g, 'Bank 1 leaner', x0 + 4, y1 - 4, f, T.label, 'left');
+  if (say) text(g, say, W.x + 5, W.y + W.h - 6, font(T, fs, 700), T.warn || ink, 'left');
 }
 
 // The window under the numbers, and the largest circle in it: { x, y, w, h, cx, cy, r }.

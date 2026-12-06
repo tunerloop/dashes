@@ -47,7 +47,9 @@ export const RANGES = {
   // revs (the Oil Envelope's rule, OIL below), second another channel on its own scale.
   oil_kpa: { needleMs: 500, red: [[0, 100]], vdo: true, dialLabel: 'OIL {unit}', trend: { span: 100 }, glance: { revMin: true } },
   speed_kmh: { max: 260, vdo: true, dialLabel: '{unit}', trend: { span: 20 }, glance: { second: 'tps_pct' } },   // 260 km/h: the mph dial reads to 160
-  fuel_kpa: { needleMs: 500, red: [[0, 250]], vdo: true, dialLabel: 'FUEL {unit}', trend: { span: 50 } },
+  // red under 30 psi (207 kPa): the rail never reads that low running except as the pump builds
+  // pressure at start; the lift-off low is about 33 psi (alarms.js judges pressure across the injectors).
+  fuel_kpa: { needleMs: 500, red: [[0, 207]], vdo: true, dialLabel: 'FUEL {unit}', trend: { span: 50 } },
   // 248 and 230 deg F: an air-cooled six's usual limits. Warming up: under 60 deg C,
   // from the dial's start. The dial prints no number on its first tick, like the tach's 0, and its name
   // with the unit on the face (the LCD shows just the number).
@@ -57,4 +59,9 @@ export const RANGES = {
 // The Oil Envelope and its alarm: the least oil pressure that's normal for the revs, a common rule
 // of thumb of about 10 psi (69 kPa) per 1000 rpm, flat from 5000 rpm; the envelope's upper edge is
 // twice that plus band, for the drawing only.
+// Fuel pressure across the injectors (rail minus manifold vacuum, alarms.js fuelAcross): 293 to 295 kPa
+// at every load on this car (log8 and log11, 2026-12-05), against the injectors' rated 300 kPa. Low
+// under 260 (about 12 % down: a weak pump, a blocked filter, or a failing regulator); clears over 270.
+export const FUEL_ACROSS = { low: 260, clear: 270 };
+
 export const OIL = { kpaPer1000: 69, flatFrom: 5000, band: 150 };

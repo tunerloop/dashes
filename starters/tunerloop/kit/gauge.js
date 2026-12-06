@@ -10,7 +10,7 @@ import { steadyText, holdAngle, ease, needleTau } from './steady.js';
 import { esc, f1 } from './html.js';
 import { VDO_DIGITS } from './vdo-digits.js';
 import { drawRecent, drawGlanceView, liveView } from './trend_views.js';
-import { drawMixCompass, drawGCompass, drawGEnvelope } from './compass_views.js';
+import { drawMixCompass, drawBalance, drawGCompass, drawGEnvelope } from './compass_views.js';
 
 // Where the light comes from in Vintage 3D, in the dial's degrees (0 up, clockwise): the needle's
 // lit bevel is the side facing it. light.js moves it with the phone's tilt.
@@ -178,7 +178,7 @@ export function makeBig(key) {
 // boxes.css styles it an amber LCD in the Vintage themes), or a compass (compass_views.js). setView()
 // switches what it draws (a pinch on the page). It reads the history, so set() is only there to fit
 // the box shape.
-const COMPASS = { mix: drawMixCompass, g: drawGCompass, gtoday: (cv) => drawGEnvelope(cv, 'today'), gdays: (cv) => drawGEnvelope(cv, 'days') };   // compass_views.js
+const COMPASS = { mix: drawMixCompass, balance: drawBalance, g: drawGCompass, gtoday: (cv) => drawGEnvelope(cv, 'today'), gdays: (cv) => drawGEnvelope(cv, 'days') };   // compass_views.js
 export function makeGlance(key, view = 'recent') {
   const el = document.createElement('div');
   el.className = 'box glance';

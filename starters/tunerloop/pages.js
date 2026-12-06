@@ -1,7 +1,7 @@
 // A box's pages: what a panel can show of one box, in order, a dot each, the panel pages first, then
 // the full screen pages. A VDO dial box (oil temp, oil pressure, battery, head temp, the tach, speed,
 // Lambda's dual dial): its dial, its graphs in the panel look (kit/gauge.js makeGlance; Lambda also the
-// banks' compass), then its graphs full screen. A pinch on a graphs page steps it through its spans
+// banks' compass and their balance by throttle), then its graphs full screen. A pinch on a graphs page steps it through its spans
 // (kit/trend_views.js SPANS: the last 5 s, 15 s, 15 min, today, the last 30 days) instead of a page
 // each: in the panel it starts on the last few seconds for a channel the ranges give glance.quickSecs
 // (the tach: 15 s), else the 15 minutes; full screen on the 15 minutes. The G meter: the meter, then
@@ -17,6 +17,7 @@ import { WHOLE } from './box_list.js';
 import { makeBox } from './boxes.js';
 
 const G_SPANS = [{ view: 'g', name: 'Compass', short: 'Trail' }, { view: 'gtoday', name: 'Today', short: 'Today' }, { view: 'gdays', name: 'Last 30 days', short: '30 days' }];   // kit/compass_views.js
+const COMPASS_NAMES = { mix: 'Compass', balance: 'Balance' };   // a dial box's compass pages (box_list.js compass)
 const GRID_PAGE = 9;   // All numbers: 3 by 3 a panel page (Steve, 2026-11-27)
 const panel = (kind, name, more = {}) => ({ where: 'panel', kind, level: null, name, ...more });
 const full = (kind, name, level, more = {}) => ({ where: 'full', kind, level, name, ...more });
@@ -30,7 +31,7 @@ const ROWS = {
     const spans = spansOf(spec.key);
     return [
       panel('box', 'Dial'),
-      ...(spec.compass ? [panel('graphs', 'Compass', { view: spec.compass })] : []),
+      ...(spec.compass || []).map((view) => panel('graphs', COMPASS_NAMES[view], { view })),
       panel('graphs', 'Graphs', { view: panelSpan(spans, spec.key), spans }),
       full('graphs', 'Graphs', 0, { view: 'recent', spans }),
     ];
