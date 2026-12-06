@@ -23,6 +23,7 @@ export const BOXES = [
   { id: 'battery', name: 'Battery', kind: 'big', key: 'battery_v', row: 'dial' },
   { id: 'iat', name: 'Intake air', kind: 'big', key: 'iat_c', row: 'dial' },
   { id: 'fuel', name: 'Fuel pressure', kind: 'big', key: 'fuel_kpa', row: 'dial' },
+  { id: 'map', name: 'MAP', kind: 'big', key: 'map_kpa', row: 'dial' },   // manifold pressure: picked from the menu, on no start layout
   { id: 'coach', name: 'Fuel coach', kind: 'cue' },   // what to drive next for the fuel table (kit/fuel_cue.js; the cells come with the tune feed)
 ];
 export const START = ['tach', 'twin'];   // what each panel shows until someone picks another

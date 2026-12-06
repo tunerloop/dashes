@@ -60,3 +60,6 @@
    (the app's css/car_tab.css .nav-pull): the panel keeps its buttons out of it. */
 .dset { padding-bottom: calc(3cqmin + 64px); }
 @media (orientation: landscape) { .dset { padding-bottom: 3cqmin; padding-right: calc(3cqmin + 64px); } }
+/* The box menu in the panel beside the handle (the last one, and full screen) keeps its last row out of it too. */
+.panels > .panel:last-child .jump, .dash-full .jump { padding-bottom: calc(1.5cqmin + 64px); }
+@media (orientation: landscape) { .panels > .panel:last-child .jump, .dash-full .jump { padding-bottom: 1.5cqmin; padding-right: calc(1.5cqmin + 64px); } }

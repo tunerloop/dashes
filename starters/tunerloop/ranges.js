@@ -50,6 +50,10 @@ export const RANGES = {
   // red under 30 psi (207 kPa): the rail never reads that low running except as the pump builds
   // pressure at start; the lift-off low is about 33 psi (alarms.js judges pressure across the injectors).
   fuel_kpa: { needleMs: 500, red: [[0, 207]], vdo: true, dialLabel: 'FUEL {unit}', trend: { span: 50 } },
+  // Manifold pressure, 20 to 110 kPa (min, max: the channel's own 0 to 110 leaves the bottom of the dial
+  // unused; this engine idles near 70 and reads the air's 100 at full throttle and with the engine off).
+  // No red: no MAP is wrong by itself.
+  map_kpa: { min: 20, max: 110, vdo: true, dialLabel: 'MAP {unit}', trend: { span: 20 } },
   // 248 and 230 deg F: an air-cooled six's usual limits. Warming up: under 60 deg C,
   // from the dial's start. The dial prints no number on its first tick, like the tach's 0, and its name
   // with the unit on the face (the LCD shows just the number).
