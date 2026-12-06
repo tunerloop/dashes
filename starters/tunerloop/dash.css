@@ -35,7 +35,8 @@
 .lvdots { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 2; pointer-events: none; }
 .lvdots i { width: 7px; height: 7px; border-radius: 50%; background: var(--d-label); opacity: 0.35; }
 .lvdots i.on { opacity: 1; background: var(--d-value); }
-.lvname { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; pointer-events: none; color: var(--d-label); font: 600 12px/1 var(--d-font); letter-spacing: 0.1em; text-transform: uppercase; }
+/* The page's name (a graphs page's span, panels.js paintDots), just above the box dots */
+.lvname { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2; pointer-events: none; color: var(--d-label); font: 600 12px/1 var(--d-font); letter-spacing: 0.1em; text-transform: uppercase; }
 
 /* ---------------------------------------------------------------- the long-press menu: every box, filling the panel */
 .jump { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 1.5cqmin; padding: 1.5cqmin; box-sizing: border-box; background: rgba(0, 0, 0, 0.92); }

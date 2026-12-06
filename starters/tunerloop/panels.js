@@ -4,9 +4,10 @@
 // next page (from the last, back to the first); swipes up and down step without looping, the pages
 // following the finger (kit/slide.js). The full screen layer shows the page of the panel that went
 // full screen; going in or out, the panels grid and the layer slide as two pages. A long press opens
-// a menu of every box; a two-finger tap changes the box's units. An automatic mode (kit/automodes.js)
-// can take over a panel for a while. Which box and page each panel shows is kept in the dash's store,
-// so it opens as it was left.
+// a menu of every box; a two-finger tap changes the box's units; a pinch on a graphs page steps its
+// span (the last 5 s to the last 30 days, pages.js), staying on the page. An automatic mode
+// (kit/automodes.js) can take over a panel for a while. Which box, page and span each panel shows is
+// kept in the dash's store, so it opens as it was left.
 import { UNITS, units } from './kit/units.js';
 import { CHANNELS } from './kit/channels.js';
 import { cycle } from './kit/gesture.js';
@@ -61,12 +62,13 @@ export function createPanels(root, api, start) {
     return { el, lvdots: el.firstChild };
   }
 
-  // Each panel: { p, ...surface, boxes: [{ spec, pages, views, last }], i (the box), page (its page),
-  // auto, autoOff, autoBoxes }; a box's last is where it was left, { panel, full } (page_rules.js
-  // pageAcross). A panel keeps its state when it rebuilds (a units change), and the store keeps it (saveView).
+  // Each panel: { p, ...surface, boxes: [{ spec, pages, views, last, spans }], i (the box), page (its
+  // page), auto, autoOff, autoBoxes }; a box's last is where it was left, { panel, full } (page_rules.js
+  // pageAcross); its spans, the span each of its graphs pages was pinched to, { 2: 'today' } by page.
+  // A panel keeps its state when it rebuilds (a units change), and the store keeps it (saveView).
   function buildPanels() {
     if (slide) { slide.s.clear(); slide = null; root.classList.remove('sliding'); }
-    const was = panels.map((p) => ({ i: p.i, page: p.page, last: lastPages(p) })), wasFull = fullPanel?.p ?? null;
+    const was = panels.map((p) => ({ i: p.i, page: p.page, last: lastPages(p), spans: boxSpans(p) })), wasFull = fullPanel?.p ?? null;
     for (const p of panels) { destroyViews(p); p.pageDots.el.remove(); }
     host.innerHTML = '';
     if (!layer) {
@@ -83,8 +85,8 @@ export function createPanels(root, api, start) {
       const el = document.createElement('div');
       el.className = 'panel';
       host.append(el);
-      const last = was[p]?.last ?? saved?.last?.[p] ?? {};
-      const panel = { p, ...surface(el), boxes: specs.map((spec) => ({ spec, pages: pageList(spec), views: [], last: { ...last[spec.id] } })), i: 0, page: 0, auto: null, autoOff: null, autoBoxes: {} };
+      const last = was[p]?.last ?? saved?.last?.[p] ?? {}, spans = was[p]?.spans ?? saved?.spans?.[p] ?? {};
+      const panel = { p, ...surface(el), boxes: specs.map((spec) => ({ spec, pages: pageList(spec), views: [], last: { ...last[spec.id] }, spans: { ...spans[spec.id] } })), i: 0, page: 0, auto: null, autoOff: null, autoBoxes: {} };
       panel.pageDots = pageDots(panel);
       panel.i = was[p]?.i ?? startBox(specs, p);
       panel.page = Math.min(was[p]?.page ?? saved?.pages[p] ?? 0, entry(panel).pages.length - 1);
@@ -104,13 +106,14 @@ export function createPanels(root, api, start) {
   const entry = (panel, i = panel.i) => panel.boxes[i];
   const pageOf = (panel, i = panel.i, k = panel.page) => entry(panel, i).pages[k];
   const surfaceOf = (panel) => (fullPanel === panel ? layer : panel);
-  const pageLabel = (panel, i, k) => [entry(panel, i).spec.name, pageOf(panel, i, k).name].filter(Boolean).join(' · ');
+  const pageLabel = (panel, i, k) => [entry(panel, i).spec.name, viewOf(panel, i, k).name()].filter(Boolean).join(' · ');
 
   // Page k of box i, made the first time it is needed, in the panel or the layer as the page says.
   function viewOf(panel, i = panel.i, k = panel.page) {
     const e = entry(panel, i);
     if (!e.views[k]) {
       const v = makePageView(e.spec, e.pages[k]);
+      if (e.spans[k]) v.setSpan(e.spans[k]);           // the span it was pinched to (a page's own default otherwise)
       (e.pages[k].where === 'full' ? layer : panel).slot.append(v.el);
       if (lastCtx) v.update({ ...lastCtx, dt: 16 });   // drawn before it shows: nothing blinks in empty
       e.views[k] = v;
@@ -145,11 +148,13 @@ export function createPanels(root, api, start) {
   }
 
   // The box dots and page name on a surface, and the panel's page dots (where it sits) with its page
-  // lit. They show while a page moves (flashDots), then fade.
+  // lit. They show while a page moves or its span changes (flashDots), then fade. The name: full
+  // screen, the page's (a graphs page's span, "Last 15 min"); in a panel, only a graphs page's span.
   function paintDots(panel, s = panel) {
     const n = panel.boxes.length, pages = entry(panel).pages;
     s.dots.innerHTML = n > 1 ? panel.boxes.map((_, k) => `<i class="${k === panel.i ? 'on' : ''}"></i>`).join('') : '';
-    s.lvname.textContent = s === layer && !panel.auto ? pageOf(panel).name : '';
+    const v = !panel.auto && (s === layer || pageOf(panel).where === 'panel') ? viewOf(panel) : null;
+    s.lvname.textContent = v && (s === layer || v.span()) ? v.name() : '';
     panel.pageDots.lvdots.innerHTML = pages.length > 1 && !panel.auto ? pages.map((_, k) => `<i class="${k === panel.page ? 'on' : ''}"></i>`).join('') : '';
   }
   // Light up a panel's dots while its pages move (hold: until the finger lifts), then fade them.
@@ -176,15 +181,18 @@ export function createPanels(root, api, start) {
     }
     const v = api.store.get('view'), page = (n) => (Number.isInteger(n) && n >= 0 && n < 20 ? n : 0);
     if (!v || !Array.isArray(v.pages)) return { pages: [], full: null };
-    const last = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([id]) => known.has(id))
-      .map(([id, l]) => [id, Object.fromEntries(['panel', 'full'].filter((w) => Number.isInteger(l?.[w])).map((w) => [w, page(l[w])]))]));
-    return { pages: [0, 1].map((p) => page(v.pages[p])), full: v.full === 0 || v.full === 1 ? v.full : null, last: [0, 1].map((p) => last(v.last?.[p])) };
+    const byBox = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([id]) => known.has(id));
+    const last = (o) => Object.fromEntries(byBox(o).map(([id, l]) => [id, Object.fromEntries(['panel', 'full'].filter((w) => Number.isInteger(l?.[w])).map((w) => [w, page(l[w])]))]));
+    const spans = (o) => Object.fromEntries(byBox(o).map(([id, m]) => [id, Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).filter(([, x]) => typeof x === 'string'))]));   // makePageView setSpan checks each
+    return { pages: [0, 1].map((p) => page(v.pages[p])), full: v.full === 0 || v.full === 1 ? v.full : null, last: [0, 1].map((p) => last(v.last?.[p])), spans: [0, 1].map((p) => spans(v.spans?.[p])) };
   }
   // A panel's boxes' last pages by box id, for the store: { tach: { panel: 0, full: 3 }, ... }.
   const lastPages = (panel) => Object.fromEntries(panel.boxes.filter((e) => Object.keys(e.last).length).map((e) => [e.spec.id, e.last]));
+  // And the spans its boxes' graphs pages were pinched to: { oilt: { 2: 'today' }, ... }.
+  const boxSpans = (panel) => Object.fromEntries(panel.boxes.filter((e) => Object.keys(e.spans).length).map((e) => [e.spec.id, e.spans]));
   function saveView() {
     save('boxes', panels.map((p) => entry(p).spec.id));
-    save('view', { pages: panels.map((p) => p.page), full: fullPanel?.p ?? null, last: panels.map(lastPages) });
+    save('view', { pages: panels.map((p) => p.page), full: fullPanel?.p ?? null, last: panels.map(lastPages), spans: panels.map(boxSpans) });
   }
 
   // ------------------------------------------------------------ moving between pages and boxes
@@ -223,7 +231,7 @@ export function createPanels(root, api, start) {
     if (pages[k].where === pageOf(panel).where) return { panel, s: makeSlide({ axis, dir, from: [from.el], to: [to.el], ref: s0.slot, label }), onEnd, views: [to] };
     layer.el.hidden = false;                           // the layer comes in (or goes out) as one page
     for (const p of panels) if (p !== panel) p.pageDots.el.hidden = true;   // the other panel slides away under it
-    if (dir > 0) { paintDots(panel, layer); layer.lvname.textContent = pages[k].name; }   // the layer as it will be
+    if (dir > 0) { paintDots(panel, layer); layer.lvname.textContent = to.name(); }   // the layer as it will be
     root.classList.add('sliding');
     const s = makeSlide({ axis, dir, from: [dir > 0 ? host : layer.el], to: [dir > 0 ? layer.el : host], ref: root, label });
     return { panel, s, layer: true, onEnd: (went) => { root.classList.remove('sliding'); if (went) goPage(panel, k); }, views: [to] };
@@ -271,6 +279,19 @@ export function createPanels(root, api, start) {
     endSlide(true);
   }
 
+  // A pinch on the page a panel shows: its next span shorter (step -1) or longer (1), on the same
+  // page, its name flashed like a page's (paintDots). Nothing on a page without spans, at either end,
+  // over an automatic mode, or while a page slides.
+  function zoom(panel, step) {
+    if (panel.auto || slide) return;
+    const v = viewOf(panel);
+    if (!v.zoom(step)) return;
+    entry(panel).spans[panel.page] = v.span();
+    paintDots(panel, surfaceOf(panel));
+    saveView();
+    flashDots(panel);
+  }
+
   // A panel's (or the layer's) touches; panelOf() says whose pages they move.
   function gestures(s, panelOf) {
     listen(s.slot, {
@@ -278,6 +299,7 @@ export function createPanels(root, api, start) {
       tap: () => { const p = panelOf(); if (p) tap(p); },
       longPress: () => { const p = panelOf(); if (p) openJump(p, s); },
       twoFingerTap: () => { const p = panelOf(); if (p && !p.auto) nextUnits(p); },
+      pinch: (step) => { const p = panelOf(); if (p) zoom(p, step); },
       cancel: dropSlide,
       drag(axis, dx, dy) {
         const p = panelOf();

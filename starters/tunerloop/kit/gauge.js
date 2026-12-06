@@ -9,7 +9,7 @@ import { icon } from './icons.js';
 import { steadyText, holdAngle, ease, needleTau } from './steady.js';
 import { esc, f1 } from './html.js';
 import { VDO_DIGITS } from './vdo-digits.js';
-import { drawRecent, drawGlanceView, quickView } from './trend_views.js';
+import { drawRecent, drawGlanceView, liveView } from './trend_views.js';
 import { drawMixCompass, drawGCompass, drawGEnvelope } from './compass_views.js';
 
 // Where the light comes from in Vintage 3D, in the dial's degrees (0 up, clockwise): the needle's
@@ -172,11 +172,12 @@ export function makeBig(key) {
   };
 }
 
-// A dial box's graphs page (the dash's pages.js): view 'recent' (its trend and its warm-up time or
-// highest over its last 15 minutes), 'today' or 'days' (its highest and average, in 15-minute buckets
-// or by day), the reading now riding the line, with Warm and Hot lines, in one window
-// (trend_views.js drawGlanceView; boxes.css styles it an amber LCD in the Vintage themes). It reads
-// the history, so set() is only there to fit the box shape.
+// A dial box's graphs page (the dash's pages.js): one of trend_views.js SPANS ('s5', 's15', 'recent',
+// 'today', 'days': its trend over that span, the side that matters and its average or highest), the
+// reading now riding the line, with Warm and Hot lines, in one window (trend_views.js drawGlanceView;
+// boxes.css styles it an amber LCD in the Vintage themes), or a compass (compass_views.js). setView()
+// switches what it draws (a pinch on the page). It reads the history, so set() is only there to fit
+// the box shape.
 const COMPASS = { mix: drawMixCompass, g: drawGCompass, gtoday: (cv) => drawGEnvelope(cv, 'today'), gdays: (cv) => drawGEnvelope(cv, 'days') };   // compass_views.js
 export function makeGlance(key, view = 'recent') {
   const el = document.createElement('div');
@@ -187,10 +188,12 @@ export function makeGlance(key, view = 'recent') {
   return {
     el,
     set() {},
+    setView(v) { view = v; drawnAt = 0; },
     frame() {                                         // the charts a point a second, the compasses' trails and a few seconds' chart 10 times a second, or when resized
       const now = performance.now(), w = cv.clientWidth, h = cv.clientHeight, compass = COMPASS[view];
-      if (now - drawnAt < (compass || quickView(key, view) ? 100 : 1000) && w === drawnW && h === drawnH) return;
+      if (now - drawnAt < (compass || liveView(key, view) ? 100 : 1000) && w === drawnW && h === drawnH) return;
       drawnAt = now; drawnW = w; drawnH = h;
+      cv.dataset.view = view;                         // what it shows, for scripts/browser (nav.mjs, pages.mjs, charts.mjs)
       if (compass) compass(cv); else drawGlanceView(cv, key, view);
     },
     rebuild() { drawnAt = 0; },

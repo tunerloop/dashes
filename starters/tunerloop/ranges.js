@@ -24,8 +24,10 @@ export const RANGES = {
   // The redline: the rev limit of the car this dash was built on (7500 rpm, ignition cut) to the end of the scale, until
   // the app sends the tune's (index.js redlineRanges; the Pull view's shift light 800 rpm before it).
   // The real VDO tach prints neither 0 nor 8: left off in Vintage 3D.
-  // vdo on the tach: its dial (a gauge box) gets the graphs pages, led by its peak, throttle beside it.
-  rpm: { red: [[7500, 8000]], shift: 6700, dial: { bare: [0, 8] }, vdo: true, glance: { style: 'peak', second: 'tps_pct', redLabel: 'Redline', quickSecs: 10 } },
+  // vdo on the tach: its dial (a gauge box) gets the graphs pages, led by its peak, throttle beside it;
+  // quickSecs: its panel graphs page starts on the last 15 s (one of kit/trend_views.js SPANS; it was 10 s
+  // before the spans became pinch steps, 2026-12-05).
+  rpm: { red: [[7500, 8000]], shift: 6700, dial: { bare: [0, 8] }, vdo: true, glance: { style: 'peak', second: 'tps_pct', redLabel: 'Redline', quickSecs: 15 } },
   // glance: the Lambda box's charts (its dual dial, kit/twin_dial.js) draw bank 2 and the target beside bank 1.
   // needleMs: the needle's smoothing (kit/steady.js needleTau). Measured at warm idle in log19 (2026-12-01),
   // each new reading moved the needle about: battery 4.9 deg, fuel pressure 3.0, oil pressure 1.8,

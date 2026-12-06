@@ -2,8 +2,9 @@
 // imports, so the unit tests and the Screens page read it as it is (boxes.js makes them).
 // Every box a panel can show, one list for both panels (sideways swipes loop through it; a long press
 // opens a menu of them). A box is a dial, Lambda's dual dial, the G meter, or the grid of every number.
-// row: its row of pages a swipe down (pages.js ROWS): 'dial' (the dial, its graphs, then 15 minutes,
-// today and 30 days full screen; compass: a compass page second), 'g' (the meter, its compass), 'grid'
+// row: its row of pages a swipe down (pages.js ROWS): 'dial' (the dial, its graphs in the panel, then
+// full screen, each pinched through its spans; compass: a compass page second), 'g' (the meter, its
+// compass in the panel, then full screen, pinched out to today and 30 days), 'grid'
 // (3 by 3 a panel page); none, itself then itself full screen. units: the kind of units a box shows
 // when its own key doesn't say (units.js), for the two-finger tap that changes them.
 // All numbers, in the order its pages show them: the nine read most first (a panel page holds 3 by 3).

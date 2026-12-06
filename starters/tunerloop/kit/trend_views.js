@@ -1,7 +1,8 @@
 // kit/trend_views.js: the app's kit/trend_views.js as forked with tunerloop-dash. Yours to change.
 // The glance pages of a dash's VDO dial boxes (kit/gauge.js makeGlance), all in one look: two big
-// numbers over an amber window with a chart, the reading now as a tag on its newest point; the last 15
-// minutes from the phone's own history, today and the last 30 days from the hub's (trend_data.js).
+// numbers over an amber window with a chart, the reading now as a tag on its newest point; the last 5
+// or 15 seconds and the last 15 minutes from the phone's own history, today and the last 30 days from
+// the hub's (trend_data.js). A pinch steps a page through them (SPANS).
 // Time with no data takes no room: each gap is one small mark with its length. Also the last minute
 // along the bottom of a value panel (drawRecent).
 import { hist, FAST_HZ } from './hist.js';
@@ -39,32 +40,51 @@ export function drawRecent(cv, key, secs, timeLabel) {
 // window, dashed lines at the warm-up temperature and Hot (where the red zone starts), each labelled,
 // and the reading now as a tag riding the line's newest point, in place of a value axis. The numbers
 // take the type scale's big step, or the largest under it their widest values fit (kit.js typeScale).
-// view: 'recent' (the last 15 minutes, one point a second), 'today' (15-minute buckets since
+// view, one of SPANS: 's5' and 's15' (the last 5 or 15 seconds from the fast history, 25 points a
+// second), 'recent' (the last 15 minutes, one point a second), 'today' (15-minute buckets since
 // midnight) or 'days' (one point a day for 30 days); stored ones from the hub (trend_data.js), time
 // with no data one small mark with its length.
-// view 'quick' (a panel's graphs page): the last few seconds for a channel whose ranges give
-// glance.quickSecs and that the fast history keeps (hist.js), else the same as 'recent'.
 export function drawGlanceView(cv, key, view = 'recent') {
-  (view === 'today' ? glanceToday : view === 'days' ? glanceDays : quickView(key, view) ? drawQuick : drawGlance)(cv, key);
+  const secs = SECS[view];
+  if (secs) { if (hist.fast[key]) drawQuick(cv, key, secs); else drawGlance(cv, key); return; }
+  (view === 'today' ? glanceToday : view === 'days' ? glanceDays : drawGlance)(cv, key);
 }
-export const quickView = (key, view) => view === 'quick' && !!CHANNELS[key]?.glance?.quickSecs && !!hist.fast[key];
 
-// The last glance.quickSecs seconds from the fast history (25 a second), in the same look as the 15
-// minutes: the style's two numbers (the tach: peak and average) over the line, the second channel
-// (throttle) beside it, the reading now riding the newest point.
-function drawQuick(cv, key) {
-  const v = view(key), { ch, conv, base } = v, secs = base.glance.quickSecs, ring = hist.fast[key];
+// The spans a graphs page steps through with a pinch (kit/gesture.js pinchStep), shortest first:
+// { view, name, secs? }. The seconds need the fast history (hist.js), so a channel it doesn't keep (the
+// temperatures, the battery) has the 15 minutes, today and the last 30 days.
+export const SPANS = [
+  { view: 's5', name: 'Last 5 s', secs: 5 }, { view: 's15', name: 'Last 15 s', secs: 15 },
+  { view: 'recent', name: 'Last 15 min' }, { view: 'today', name: 'Today' }, { view: 'days', name: 'Last 30 days' },
+];
+const SECS = Object.fromEntries(SPANS.filter((s) => s.secs).map((s) => [s.view, s.secs]));
+export const spansOf = (key) => SPANS.filter((s) => !s.secs || !!hist.fast[key]);
+// A view drawn from the fast history: redrawn 10 times a second, not once.
+export const liveView = (key, view) => !!SECS[view] && !!hist.fast[key];
+
+// The last secs seconds from the fast history (25 a second), in the same look as the 15 minutes: the
+// style's two numbers (the tach: peak and average) over the line, the lines the dash's ranges pair
+// with it (Lambda's bank 2 and target) and the second channel (the tach's throttle) beside it, the
+// reading now riding the newest point.
+function drawQuick(cv, key, secs) {
+  const v = view(key), { ch, conv, base } = v, ring = hist.fast[key];
   const span = secs * FAST_HZ, n = Math.min(span, ring.len), vals = [];
   for (let k = 0; k < n; k++) vals.push(conv(ring.at(k)));
-  const held = vals.filter(Number.isFinite), style = glanceStyle(base);
-  const stat = held.length ? { min: Math.min(...held), max: Math.max(...held), avg: held.reduce((t, x) => t + x, 0) / held.length } : {};
-  const k2 = base.glance.second, c2 = k2 && CHANNELS[k2], ring2 = k2 && hist.fast[k2];
+  const held = vals.filter(Number.isFinite), style = glanceStyle(base), mean = (xs) => (xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : null);
+  const paired = pairedLines(v, (k2) => {
+    const r = hist.fast[k2];
+    if (!r) return null;
+    const line = []; for (let k = 0; k < n; k++) line.push(conv(r.at(k)));
+    return { line, avg: mean(line.filter(Number.isFinite)) };
+  });
+  const stat = held.length ? { min: Math.min(...held), max: Math.max(...held), avg: mean(held), alsoAvg: paired.alsoAvg } : {};
+  const g = base.glance || {}, k2 = g.second, c2 = k2 && CHANNELS[k2], ring2 = k2 && hist.fast[k2];
   const second = c2 && ring2 ? { at: (k) => (k < ring2.len ? ring2.at(k) : NaN), lo: c2.min, hi: c2.max, label: `${c2.short || c2.label}${c2.unit ? ` ${c2.unit}` : ''}` } : null;
   glanceFrame(cv, key, {
     cells: style.recent.filter(([k]) => k in stat).map(([k, name]) => cell(name, v, stat[k])), widest: [wide(v)], warming: false, span,
-    vals: held, at: (k) => vals[k] ?? NaN, under: null, breaks: hist.breaks('fast', span), timeLabel: `${secs} s`,
+    vals: [...held, ...paired.vals], at: (k) => vals[k] ?? NaN, under: null, breaks: hist.breaks('fast', span), timeLabel: `${secs} s`,
     tip: (k, val) => [k < 1 ? 'Now' : `${(k / FAST_HZ).toFixed(1)} s ago`, valText(ch, val)], now: held.length ? vals.find(Number.isFinite) : null,
-    extra: [], second, seconds: secs,
+    extra: paired.series, mainLabel: paired.mainLabel, second, seconds: secs,
   });
 }
 
