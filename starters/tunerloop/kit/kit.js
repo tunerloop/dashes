@@ -154,6 +154,7 @@ export function trace(g, T, x, y, w, h, o) {
   const fs = clamp(Math.min(w, h) * 0.08, 9, 13), secs = o.timeLabel ?? `${o.seconds ?? Math.round(span / 25)} s`;
   for (const gv of o.grid || []) if (o.gridLabel) { const [, b] = P(span - 1, gv); text(g, o.gridLabel(gv), x + 5, b - 3, font(T, fs, 500), T.label); }
   text(g, secs, x + 5, y + h - 5, font(T, fs, 600), T.label);
+  g.canvas.dataset.timeAt = `${Math.round(x + 5)},${Math.round(y + h - 5)},${Math.round(fs)}`;   // where a pinch's span name lands (span_fly.js)
   if (o.tip && o.series[0]) {   // the mouse over the first series: tip(k, v) gives the label's rows
     const s = o.series[0], val = (k) => (s.fn ? s.fn(k) : s.ring.at(k));
     addTip(g.canvas, { x, y, w, h }, (mx) => {

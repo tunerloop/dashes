@@ -16,7 +16,7 @@ import { CHANNELS } from './kit/channels.js';
 import { WHOLE } from './box_list.js';
 import { makeBox } from './boxes.js';
 
-const G_SPANS = [{ view: 'g', name: 'Compass' }, { view: 'gtoday', name: 'Today' }, { view: 'gdays', name: 'Last 30 days' }];   // kit/compass_views.js
+const G_SPANS = [{ view: 'g', name: 'Compass', short: 'Trail' }, { view: 'gtoday', name: 'Today', short: 'Today' }, { view: 'gdays', name: 'Last 30 days', short: '30 days' }];   // kit/compass_views.js
 const GRID_PAGE = 9;   // All numbers: 3 by 3 a panel page (Steve, 2026-11-27)
 const panel = (kind, name, more = {}) => ({ where: 'panel', kind, level: null, name, ...more });
 const full = (kind, name, level, more = {}) => ({ where: 'full', kind, level, name, ...more });
@@ -51,9 +51,10 @@ export function feed(box, spec, ctx) {
   box.frame(ctx.dt, ctx.smoothMs);
 }
 
-// One page as an element: { el, page, box, name(), span(), setSpan(view), zoom(step), update(ctx),
+// One page as an element: { el, page, box, name(), short(), span(), setSpan(view), zoom(step), update(ctx),
 // rebuild(), destroy() }. Each view has its own box (boxes.js), so views never share an element.
-// name(): the page's name, a graphs page's span name ("Last 15 min"). setSpan() and zoom() (a pinch's
+// name(): the page's name, a graphs page's span name ("Last 15 min"); short(): the span's short
+// name a pinch flies ("15 min", span_fly.js). setSpan() and zoom() (a pinch's
 // step, kit/gesture.js pinchStep) say whether the span changed; a page without spans never changes.
 export function makePageView(spec, page) {
   const el = document.createElement('div');
@@ -73,6 +74,7 @@ export function makePageView(spec, page) {
   return {
     el, page, box,
     name: () => spans.find((s) => s.view === view)?.name ?? page.name,
+    short: () => spans.find((s) => s.view === view)?.short ?? page.name,
     span: () => (spans.length ? view : null),
     setSpan,
     zoom(step) {

@@ -51,11 +51,11 @@ export function drawGlanceView(cv, key, view = 'recent') {
 }
 
 // The spans a graphs page steps through with a pinch (kit/gesture.js pinchStep), shortest first:
-// { view, name, secs? }. The seconds need the fast history (hist.js), so a channel it doesn't keep (the
+// { view, name, short (what a pinch flies, span_fly.js), secs? }. The seconds need the fast history (hist.js), so a channel it doesn't keep (the
 // temperatures, the battery) has the 15 minutes, today and the last 30 days.
 export const SPANS = [
-  { view: 's5', name: 'Last 5 s', secs: 5 }, { view: 's15', name: 'Last 15 s', secs: 15 },
-  { view: 'recent', name: 'Last 15 min' }, { view: 'today', name: 'Today' }, { view: 'days', name: 'Last 30 days' },
+  { view: 's5', name: 'Last 5 s', short: '5 sec', secs: 5 }, { view: 's15', name: 'Last 15 s', short: '15 sec', secs: 15 },
+  { view: 'recent', name: 'Last 15 min', short: '15 min' }, { view: 'today', name: 'Today', short: 'Today' }, { view: 'days', name: 'Last 30 days', short: '30 days' },
 ];
 const SECS = Object.fromEntries(SPANS.filter((s) => s.secs).map((s) => [s.view, s.secs]));
 export const spansOf = (key) => SPANS.filter((s) => !s.secs || !!hist.fast[key]);

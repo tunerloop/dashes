@@ -37,6 +37,10 @@
 .lvdots i.on { opacity: 1; background: var(--d-value); }
 /* The page's name (a graphs page's span, panels.js paintDots), just above the box dots */
 .lvname { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2; pointer-events: none; color: var(--d-label); font: 600 12px/1 var(--d-font); letter-spacing: 0.1em; text-transform: uppercase; }
+/* A pinched span's name (span_fly.js): large in the middle, then flown into the bottom left corner,
+   where the graph's time label sits. Unseen between flights: it only shows while it animates. */
+.spanfly { position: absolute; left: 6px; bottom: 6px; z-index: 3; pointer-events: none; opacity: 0; white-space: nowrap; transform-origin: 0 100%; will-change: transform, opacity;
+  color: var(--d-value); font: 700 clamp(40px, 22cqmin, 160px)/1 var(--d-font); text-shadow: 0 0 0.12em #000, 0 0 0.3em #000; }
 
 /* ---------------------------------------------------------------- the long-press menu: every box, filling the panel */
 .jump { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 1.5cqmin; padding: 1.5cqmin; box-sizing: border-box; background: rgba(0, 0, 0, 0.92); }

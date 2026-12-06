@@ -13,6 +13,7 @@ import { CHANNELS } from './kit/channels.js';
 import { cycle } from './kit/gesture.js';
 import { makeSlide } from './kit/slide.js';
 import { listen } from './kit/touch.js';
+import { flyLabel } from './kit/span_fly.js';
 import { esc } from './kit/html.js';
 import { underPage, pageAcross, fullPage } from './page_rules.js';
 import { pageList, makePageView } from './pages.js';
@@ -42,11 +43,11 @@ export function createPanels(root, api, start) {
   // ------------------------------------------------------------ panels, the layer and their pages
 
   // A surface is where pages show: a panel, or the full screen layer. Both have a slot for the pages,
-  // the box dots along the bottom and the page's name.
+  // the box dots along the bottom, the page's name, and a pinched span's name (span_fly.js).
   function surface(el) {
-    el.innerHTML = '<div class="slot"></div><div class="dots"></div><div class="lvname"></div>';
+    el.innerHTML = '<div class="slot"></div><div class="dots"></div><div class="lvname"></div><div class="spanfly"></div>';
     const q = (c) => el.querySelector(c);
-    return { el, slot: q('.slot'), dots: q('.dots'), lvname: q('.lvname') };
+    return { el, slot: q('.slot'), dots: q('.dots'), lvname: q('.lvname'), fly: q('.spanfly') };
   }
   // A panel's page dots stay where the panel sits on screen, outside everything that slides: while
   // its pages move up and down, and while it is full screen, only the lit dot changes. Placed over
@@ -280,8 +281,8 @@ export function createPanels(root, api, start) {
   }
 
   // A pinch on the page a panel shows: its next span shorter (step -1) or longer (1), on the same
-  // page, its name flashed like a page's (paintDots). Nothing on a page without spans, at either end,
-  // over an automatic mode, or while a page slides.
+  // page, its short name flown large from the middle into the corner (span_fly.js). Nothing on a page
+  // without spans, at either end, over an automatic mode, or while a page slides.
   function zoom(panel, step) {
     if (panel.auto || slide) return;
     const v = viewOf(panel);
@@ -289,7 +290,7 @@ export function createPanels(root, api, start) {
     entry(panel).spans[panel.page] = v.span();
     paintDots(panel, surfaceOf(panel));
     saveView();
-    flashDots(panel);
+    flyLabel(surfaceOf(panel).fly, v.short());
   }
 
   // A panel's (or the layer's) touches; panelOf() says whose pages they move.
