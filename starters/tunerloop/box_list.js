@@ -23,6 +23,7 @@ export const BOXES = [
   { id: 'battery', name: 'Battery', kind: 'big', key: 'battery_v', row: 'dial' },
   { id: 'iat', name: 'Intake air', kind: 'big', key: 'iat_c', row: 'dial' },
   { id: 'fuel', name: 'Fuel pressure', kind: 'big', key: 'fuel_kpa', row: 'dial' },
+  { id: 'coach', name: 'Fuel coach', kind: 'cue' },   // what to drive next for the fuel table (kit/fuel_cue.js; the cells come with the tune feed)
 ];
 export const START = ['tach', 'twin'];   // what each panel shows until someone picks another
 
@@ -33,6 +34,6 @@ export const AUTO_BOXES = {
 };
 
 // Boxes that take the whole reading rather than one channel's value.
-export const WHOLE = new Set(['grid', 'twindial', 'g', 'pull']);
+export const WHOLE = new Set(['grid', 'twindial', 'g', 'pull', 'cue']);
 
 export const THEMES = [['modern', 'Modern'], ['vintage', 'Vintage Flat'], ['vintage3d', 'Vintage 3D'], ['race', 'Race']];

@@ -117,6 +117,17 @@
 .pull .pl-t { min-width: 4ch; }
 .pull .pl-n small { font-size: var(--t-lbl); color: var(--d-label); margin-left: 1cqmin; font-weight: 600; }
 .pull[data-timing="1"] .pl-t, .pull[data-timing="1"] .pl-tn { color: var(--d-warn); }
+/* The fuel coach (fuel_cue.js): the RPM to hold, which way to move the throttle, and a bar that fills while it is held. */
+.cue { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3cqh; padding: 9cqmin 6cqmin 6cqmin; font-family: var(--d-font); text-align: center; }
+.cue .cue-k { color: var(--d-label); font-size: var(--t-lbl); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.cue .cue-rpm .v { color: var(--d-value); font-size: var(--t-hero); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.cue .cue-rpm .u { color: var(--d-label); font-size: var(--t-small); margin-left: 1.5cqmin; }
+.cue .cue-thr { color: var(--d-value); font-size: var(--t-value); font-weight: 700; line-height: 1.1; min-height: 1.1em; white-space: nowrap; }
+.cue .cue-hold { display: flex; align-items: center; gap: 3cqmin; }
+.cue .cue-bar { flex: 1; height: 7cqh; border-radius: 99px; background: var(--d-track); overflow: hidden; }
+.cue .cue-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--d-value); }
+.cue .cue-s { color: var(--d-label); font-size: var(--t-small); font-weight: 600; white-space: nowrap; }
+.cue[data-in="1"] .cue-rpm .v { color: var(--d-warn); }
 .pull .pl-lean[data-st="warn"] { color: var(--d-warn); } .pull .pl-lean[data-st="red"] { color: var(--d-red); }
 
 .dash .alarm { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; }

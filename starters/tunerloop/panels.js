@@ -342,9 +342,13 @@ export function createPanels(root, api, start) {
     const name = (k) => panel.boxes[k].spec.name || panel.boxes[k].spec.kind;
     const order = panel.boxes.map((_, k) => k).sort((a, b) => name(a).localeCompare(name(b)));
     jumpEl.innerHTML = order.map((k) => `<button data-k="${k}"${k === panel.i ? ' class="on"' : ''}>${esc(name(k))}</button>`).join('') + '<button data-k="">Close</button>';
+    // The finger that opened the menu is still down and may sit on a button: only a press that began on
+    // the menu picks one.
+    let pressed = false;
+    jumpEl.addEventListener('pointerdown', () => { pressed = true; });
     jumpEl.addEventListener('click', (e) => {
       const b = e.target.closest('button');
-      if (!b) return;
+      if (!b || !pressed) return;
       closeJump();
       if (b.dataset.k === '') return;
       sendAway(panel);

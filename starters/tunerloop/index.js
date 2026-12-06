@@ -4,7 +4,8 @@
 // (scripts/fork_dash.mjs), give dash.json a new id, change what you like.
 //
 // Its limits (zones, valid ranges, the oil envelope, the warm-up point) are its own, in ranges.js; its
-// alarm rules in alarms.js. The redline follows the car's tune (api.tune.rev_limit). Its settings
+// alarm rules in alarms.js. The redline follows the car's tune (api.tune.rev_limit), and the Fuel coach
+// box shows what to drive next for the fuel table (api.tune.fuel_next). Its settings
 // (gauge style, automatic modes) are its own too, in settings.js, opened by the app's gear.
 //
 // Data comes from the app: each reading (base units, with the phone's speed, g and tilt and the 0-60
@@ -20,6 +21,7 @@ import { showAlarms } from './kit/alarm_banner.js';
 import { moveLight } from './kit/light.js';
 import { D3_DEFS } from './kit/d3defs.js';
 import { createPanels } from './panels.js';
+import { setBoxTune } from './boxes.js';
 import { startFrom } from './start.js';
 import { RANGES, OIL, WARM_BELOW_C } from './ranges.js';
 import { ALARMS } from './alarms.js';
@@ -35,6 +37,8 @@ export default function mount(api) {
   const redline = () => redlineFrom(api.tune);
   useChannels(RANGES);
   useChannels(redlineRanges(redline().rpm));
+  setBoxTune(api.tune);
+  let redlineNow = redline().rpm;
   useOil(OIL);
   useUnits(api.units);
   setTrendSource({ call: (name, body) => api.request('trend', { name, body }), bridge: () => api.bridge });
@@ -50,8 +54,14 @@ export default function mount(api) {
     autoOn = autosFrom(s);
     if (restyle) { root.dataset.theme = s.style; panels.rebuild(); }
   }));
-  // A new tune read: the redline moves with it.
-  api.on('tune', () => { useChannels(redlineRanges(redline().rpm)); panels.rebuild(); });
+  // A new tune read: the redline moves with it (the panels are drawn again only then), and the fuel coach gets its cells.
+  api.on('tune', () => {
+    setBoxTune(api.tune);
+    if (redline().rpm === redlineNow) return;
+    redlineNow = redline().rpm;
+    useChannels(redlineRanges(redlineNow));
+    panels.rebuild();
+  });
 
   let value = null, smooth = 70, autoSt = {};
   api.on('reading', (v, t, m) => {
