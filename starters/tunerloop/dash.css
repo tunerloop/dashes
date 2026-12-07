@@ -19,6 +19,10 @@
 .panel.dash-full[hidden] { display: none; }
 .dash[data-mode="dim"] .dash-full { opacity: 0.35; }
 .dash.sliding { overflow: hidden; }   /* the panels grid and the layer sliding past each other */
+/* Under a full screen page the panels grid is not drawn, except while the two slide past each other:
+   the layer over it is see-through when the dash is dimmed (late readings), and the panels showed
+   through it (Steve's oil dial and Battery graph under a full screen Battery page, 2026-12-07). */
+.dash[data-full]:not(.sliding) .panels { visibility: hidden; }
 .panels { will-change: transform; }
 /* The dots and the page's name show while a page moves (panels.js flashDots), then fade. */
 .lvdots, .lvname, .dots { opacity: 0; transition: opacity 0.4s; }
