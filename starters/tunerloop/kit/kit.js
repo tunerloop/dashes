@@ -9,14 +9,14 @@ import { addTip, clearTips, nearest } from './canvas_tip.js';
 export function themeOf(el) {
   const cs = getComputedStyle(el), v = (n, d) => cs.getPropertyValue(n).trim() || d;
   return {
-    face: v('--d-face', '#141416'), fg: v('--d-value', '#fff'), label: v('--d-label', '#8d8d96'), grid: v('--d-grid', 'rgba(255,255,255,0.08)'),
-    ok: v('--d-ok', '#5fe3a1'), rich: v('--d-rich', '#4aa8ff'), lean: v('--d-lean', '#ff8a3d'), warn: v('--d-warn', '#f0b429'), red: v('--d-red', '#e5484d'),
-    b2: v('--d-b2', '#c6a3ff'), lcd: v('--d-lcd', ''), cold: v('--d-cold', '#e8c33a'), track: v('--d-track', 'rgba(255,255,255,0.07)'), font: v('--d-font', 'system-ui, sans-serif'),
+    face: v('--d-face', ''), fg: v('--d-value', ''), label: v('--d-label', ''), grid: v('--d-grid', ''),
+    ok: v('--d-ok', ''), rich: v('--d-rich', ''), lean: v('--d-lean', ''), warn: v('--d-warn', ''), red: v('--d-red', ''),
+    b2: v('--d-b2', ''), lcd: v('--d-lcd', ''), cold: v('--d-cold', ''), track: v('--d-track', ''), font: v('--d-font', 'system-ui, sans-serif'),
     // a chart's own look where the theme sets one (themes.css --d-chart-*): line, the fill under it and how
     // strong, the plot's background, a glow on the line in px (the amber LCD graph), the numbers over
     // a chart, and the ink on the tag that rides the line's newest point
     chartLine: v('--d-chart-line', ''), chartFill: v('--d-chart-fill', ''), chartFillAlpha: +v('--d-chart-fill-alpha', '0') || null,
-    chartBg: v('--d-chart-bg', 'rgba(0,0,0,0.25)'), chartNum: v('--d-chart-num', ''), chartTagInk: v('--d-chart-tag-ink', ''), chartGlow: +v('--d-chart-glow', '0') || 0,
+    chartBg: v('--d-chart-bg', ''), chartNum: v('--d-chart-num', ''), chartTagInk: v('--d-chart-tag-ink', ''), chartGlow: +v('--d-chart-glow', '0') || 0,
   };
 }
 

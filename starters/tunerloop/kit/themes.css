@@ -24,6 +24,26 @@
 .dash { font: 19.8px/1.4 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; word-wrap: break-word; }
 
 /* ---------------------------------------------------------------- themes */
+/* Every colour the dash draws with is in this file (scripts/tests/test_web_color.py: none in boxes.css,
+   the kit's modules or the built-in dash). These are the same in every style; on :root too, because
+   the 3D dials' gradients (kit/d3defs.js) may sit outside the .dash (the lab's Screens page). Shadows
+   and sheens are color-mix() of --d-white and --d-black. */
+:root, .dash {
+  --d-white: #fff; --d-black: #000;
+  --d-chart-bg: rgba(0, 0, 0, 0.25);   /* a chart's plot behind the line (the canvas reads it: a plain colour) */
+  --d-bug: #4aa8ff;                    /* the twin dial's target marks: blue in every style */
+  --d-tip-bg: rgba(0, 0, 0, 0.88); --d-tip-edge: rgba(255, 255, 255, 0.35); --d-tip-label: rgba(255, 255, 255, 0.75);   /* the label over a chart under the mouse */
+  --d-groove: #111; --d-groove-low: #0a0a0a;   /* the groove between two pages while they slide */
+  /* Vintage 3D's dials (kit/d3defs.js): the face, the bezel and the needle's cap, light from the upper left */
+  --d3-face-1: #282828; --d3-face-2: #181818; --d3-face-3: #0c0c0c;
+  --d3-bezel-1: #3a3a3a; --d3-bezel-2: #1a1a1a; --d3-bezel-3: #060606;
+  --d3-cap-1: #616161; --d3-cap-2: #1e1e1e; --d3-cap-3: #030303;
+  /* The Vintage styles' amber LCD (the speed window, the glance graph, the grid's numbers): its glass
+     dark to light, its edge, and the graph's labels, grid, values, numbers and the ink on its Now tag */
+  --d-lcd-1: #150703; --d-lcd-2: #2a120a; --d-lcd-3: #32170c; --d-lcd-edge: #0b0503;
+  --d-lcd-label: rgba(255, 106, 26, 0.75); --d-lcd-grid: rgba(255, 106, 26, 0.16); --d-lcd-value: #ffd2b0;
+  --d-lcd-num: #fff1e4; --d-lcd-ink: #1a0904;
+}
 .dash {
   --d-face: #141416; --d-ring: #2c2c31; --d-tick: #c9c9cf; --d-num: #e6e6ea; --d-label: #8d8d96;
   --d-needle: #ff6a2a; --d-hub: #26262a; --d-value: #ffffff; --d-warn: #f0b429; --d-red: #e5484d; --d-cold: #4aa8ff;
@@ -39,7 +59,7 @@
   --d-needle: #ff6a1a; --d-hub: #0c0c0c; --d-value: #f2f2f0; --d-warn: #ff8c2e; --d-red: #e8402a;
   --d-grid: rgba(242, 242, 240, 0.1); --d-ok: #8fd18f; --d-b2: #7fb3d9; --d-rich: #7fb3d9; --d-lean: #ff8c2e; --d-track: rgba(242, 242, 240, 0.08);
   --d-s-rpm: #ff6a1a; --d-s-tps: #f2f2f0; --d-s-map: #ff8c2e; --d-s-ect: #ff6a1a; --d-s-iat: #f2f2f0; --d-s-oil: #ff8c2e;
-  --d-lcd: #ff6a1f; --d-lcd-bg: #2b140b; --d-cold: #e8c33a;   /* warm-up ticks: VDO yellow */
+  --d-lcd: #ff6a1a; --d-lcd-bg: #2b140b; --d-cold: #e8c33a;   /* warm-up ticks: VDO yellow */
   --d-font: Oxanium, Saira, "Barlow Condensed", "Arial Narrow", sans-serif;
   --d-num-weight: 700;
 }

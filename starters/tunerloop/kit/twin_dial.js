@@ -38,7 +38,7 @@ export function makeTwinDial() {
     <text class="val" x="0" y="${y + 20}"><tspan class="v">-</tspan></text>
     <text class="bank" x="${side * (lcdW / 2 + 4)}" y="${y + 16}" style="fill:var(--d-label);font-size:9px;font-weight:600;letter-spacing:0.05em;text-anchor:${side < 0 ? 'end' : 'start'}">${tag}</text>`;
   const needle = (s) => `<g transform="translate(${s * P} 0)"><g class="needle n${s < 0 ? 1 : 2}"><path class="nl" d="M-3.2 9L-1.1 -64L0 -66L0 9Z"/><path class="nr" d="M0 9L0 -66L1.1 -64L3.2 9Z"/></g><circle class="hub" r="9" style="r:9px"/></g>`;   // two caps: smaller than a one-needle dial's
-  const bug = (s) => `<g transform="translate(${s * P} 0)"><polygon class="bug b${s < 0 ? 1 : 2}" points="-4.5,${-(R + 9)} 4.5,${-(R + 9)} 0,${-(R + 2)}" style="fill:#4aa8ff"/></g>`;   // blue in every style (Vintage's own cold colour is VDO yellow)
+  const bug = (s) => `<g transform="translate(${s * P} 0)"><polygon class="bug b${s < 0 ? 1 : 2}" points="-4.5,${-(R + 9)} 4.5,${-(R + 9)} 0,${-(R + 2)}" style="fill:var(--d-bug)"/></g>`;   // blue in every style (Vintage's own cold colour is VDO yellow)
   const el = document.createElement('div');
   el.className = 'box gauge twin-dial';
   el.innerHTML = `<svg viewBox="-100 -100 200 200" role="img" aria-label="Lambda, both banks">

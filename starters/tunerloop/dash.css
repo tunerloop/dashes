@@ -3,7 +3,7 @@
    upright and side by side sideways, the full screen layer over them, a box's pages and the groove
    between two sliding pages, the dots, and the long-press menu. Theme colours and type: the kit's
    themes.css; the boxes' own styles: the kit's boxes.css. */
-.dash { position: absolute; inset: 0; background: #000; }   /* the whole Car tab is ours: the gaps between the panels too */
+.dash { position: absolute; inset: 0; background: var(--d-black); }   /* the whole Car tab is ours: the gaps between the panels too */
 .panels { display: grid; grid-template-rows: 1fr 1fr; gap: 9px; height: 100%; transition: opacity 0.4s; }
 .dash[data-mode="dim"] .panels { opacity: 0.35; }
 @media (orientation: landscape) { .panels { grid-template-rows: 1fr; grid-template-columns: 1fr 1fr; } }
@@ -33,8 +33,8 @@
 .dash[data-mode="dim"] .pagedots { opacity: 0.35; }
 /* Between two pages while they slide: a groove with the name of the page coming in */
 .pagesep { position: fixed; top: 0; left: 0; height: 30px; z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(#000, #111 45%, #0a0a0a); border-top: 1px solid rgba(255, 255, 255, 0.07); border-bottom: 1px solid rgba(0, 0, 0, 0.9);
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.8); will-change: transform; }
+  background: linear-gradient(var(--d-black), var(--d-groove) 45%, var(--d-groove-low)); border-top: 1px solid color-mix(in srgb, var(--d-white) 7%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--d-black) 90%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--d-black) 80%, transparent); will-change: transform; }
 .pagesep[hidden] { display: none; }
 .pagesep span { color: var(--d-label); font: 600 11px/1 var(--d-font); letter-spacing: 0.14em; text-transform: uppercase; }
 .lvdots { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 2; pointer-events: none; }
@@ -45,15 +45,15 @@
 /* A pinched span's name (span_fly.js): large in the middle, then flown into the bottom left corner,
    where the graph's time label sits. Unseen between flights: it only shows while it animates. */
 .spanfly { position: absolute; left: 6px; bottom: 6px; z-index: 3; pointer-events: none; opacity: 0; white-space: nowrap; transform-origin: 0 100%; will-change: transform, opacity;
-  color: var(--d-value); font: 700 clamp(40px, 22cqmin, 160px)/1 var(--d-font); text-shadow: 0 0 0.12em #000, 0 0 0.3em #000; }
+  color: var(--d-value); font: 700 clamp(40px, 22cqmin, 160px)/1 var(--d-font); text-shadow: 0 0 0.12em var(--d-black), 0 0 0.3em var(--d-black); }
 
 /* ---------------------------------------------------------------- the long-press menu: every box, filling the panel */
-.jump { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 1.5cqmin; padding: 1.5cqmin; box-sizing: border-box; background: rgba(0, 0, 0, 0.92); }
+.jump { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 1.5cqmin; padding: 1.5cqmin; box-sizing: border-box; background: color-mix(in srgb, var(--d-black) 92%, transparent); }
 .jump button { margin: 0; padding: 0 1cqmin; min-width: 0; min-height: 0; border: 1px solid var(--d-grid); border-radius: 2cqmin; background: var(--d-track); color: var(--d-value); font: 600 clamp(14px, 5cqmin, 24px)/1.1 var(--d-font); }
 .jump button.on { background: var(--d-value); color: var(--d-face); border-color: var(--d-value); }
 
 /* ---------------------------------------------------------------- its settings (settings.js), opened by the app's gear */
-.dset { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; gap: 2cqmin; padding: 3cqmin; box-sizing: border-box; overflow: auto; background: #000; color: var(--d-value); font: 600 clamp(14px, 4cqmin, 20px)/1.2 var(--d-font); }
+.dset { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; gap: 2cqmin; padding: 3cqmin; box-sizing: border-box; overflow: auto; background: var(--d-black); color: var(--d-value); font: 600 clamp(14px, 4cqmin, 20px)/1.2 var(--d-font); }
 .dset h4 { margin: 1cqmin 0 0; color: var(--d-label); font: inherit; font-size: 0.8em; letter-spacing: 0.1em; text-transform: uppercase; }
 .dset .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 1.5cqmin; }
 .dset p { margin: 0; color: var(--d-label); }

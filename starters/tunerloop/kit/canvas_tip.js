@@ -64,7 +64,7 @@ function show(cv, s) {
   Object.assign(hair.style, { left: `${px}px`, top: `${r.top + b.y}px`, height: `${b.h}px` });
   const css = getComputedStyle(cv);   // the theme's font and colours: the page's body has none of them
   tip.style.fontFamily = css.getPropertyValue('--d-font') || 'system-ui, sans-serif';
-  hair.style.background = css.getPropertyValue('--d-label') || 'rgba(255, 255, 255, 0.6)';
+  hair.style.background = css.getPropertyValue('--d-label');
   tip.hidden = hair.hidden = false;
   const tw = tip.offsetWidth, x0 = r.left + b.x, x1 = Math.min(r.left + b.x + b.w, document.documentElement.clientWidth);
   tip.style.left = `${Math.max(Math.max(0, x0), Math.min(x1 - tw, px + (px + 12 + tw <= x1 ? 12 : -12 - tw)))}px`;   // right of the line, left of it near the chart's right edge
