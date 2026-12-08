@@ -70,7 +70,7 @@ export default function mount(api) {
     setSteadyHz(m.digitsHz);
     root.dataset.mode = m.dim ? 'dim' : '';
     hist.tick(t);
-    if (!m.dim) hist.push(v, t);   // late readings aren't charted: the charts stop until new ones come
+    if (!m.dim && !m.held) hist.push(v, t);   // late and held readings aren't charted: the charts stop until new ones come
   });
   api.on('units', (u) => { useUnits(u); panels.rebuild(); });
   api.on('fonts', panels.rebuildViews);   // charts drew before the theme fonts arrived
