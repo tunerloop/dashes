@@ -117,7 +117,7 @@
 .pull .pl-t { min-width: 4ch; }
 .pull .pl-n small { font-size: var(--t-lbl); color: var(--d-label); margin-left: 1cqmin; font-weight: 600; }
 .pull[data-timing="1"] .pl-t, .pull[data-timing="1"] .pl-tn { color: var(--d-warn); }
-/* The fuel coach (fuel_cue.js): the RPM to hold, which way to move the throttle, and a bar that fills while it is held. */
+/* The fuel coach (fuel_cue.js): the RPM and throttle to pass through, and a bar that fills as the seconds it still needs add up. */
 .cue { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3cqh; padding: 9cqmin 6cqmin 6cqmin; font-family: var(--d-font); text-align: center; }
 .cue .cue-k { color: var(--d-label); font-size: var(--t-lbl); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 .cue .cue-rpm .v { color: var(--d-value); font-size: var(--t-hero); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }

@@ -1,6 +1,7 @@
 // kit/trend_rules.js: the app's kit/trend_rules.js as forked with tunerloop-dash. Yours to change.
 // The value panels' history as plain functions (no DOM), checked by tests/unit/trend-rules.test.js:
 // min and max, the rate of the current climb or fall, and a chart range that holds still.
+import { mss } from './time.js';
 
 // Min and max of a list of numbers (gaps skipped), or null when there are none.
 export function summarize(values) {
@@ -92,7 +93,7 @@ export function glance(vals, { warmAt = null, minMove = 1 } = {}) {
 export function etaText(s) {
   if (s === null || s === undefined || !Number.isFinite(s)) return '--:--';
   const t = Math.max(0, Math.round(s));
-  return t < 600 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : `${Math.min(99, Math.ceil(t / 60))}m`;
+  return t < 600 ? mss(t) : `${Math.min(99, Math.ceil(t / 60))}m`;
 }
 
 // Stored buckets (oldest first, each { at, ... } with at its start in ms) as a chart's series: the

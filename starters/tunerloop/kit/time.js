@@ -15,6 +15,9 @@ export function clock12(d, { seconds = false } = {}) {
   return `${h}:${two(t.getMinutes())}${seconds ? `:${two(t.getSeconds())}` : ''} ${t.getHours() < 12 ? 'am' : 'pm'}`;
 }
 
+// Seconds as m:ss: 65 -> "1:05" (a round's clock on the Fuel page, a time to go on a graph).
+export const mss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
 // A date and time as one short line: "Nov 26 2:52 pm" (no "at", as some browsers' toLocaleString adds).
 export function dateTime(d, opts) {
   return `${new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${clock12(d, opts)}`;
